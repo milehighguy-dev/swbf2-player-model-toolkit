@@ -9,6 +9,7 @@ This packages the reusable model-conversion portion of a working mod pipeline. I
 ## What it produces
 
 - Full-detail and low-detail native `.msh` models, with anatomical weight remapping and at most three influences per vertex.
+- Original source LOD geometry where available, with generated lowrez fallback and explicit LOD selection.
 - Editable Blender scenes and reusable skeleton templates.
 - Source-proportioned full/low skeleton banks, including the stock root/effector hierarchy.
 - Foot-bind corrections and measured `SkeletonRootScale` values for ground contact.
@@ -77,6 +78,14 @@ Do not add `AnimationName` merely because the skeleton is custom. The generated 
 Models can share a `skeleton_profile` only when their fitted bind matrices agree. Different proportions need a different profile and `skeleton_bank`. The converter stops on an incompatible shared bind rather than silently distorting the next model.
 
 `calibration_profile` selects an existing measured foot/attachment preset: `goh`, `goh_large`, `goh_hondo_gl`, `jka`, or `swbh`. These are starting points measured on particular source families, not proof that every character's boots or hands are correct. See [calibration](docs/calibration.md) before using the output as a finished port.
+
+## Low-detail models
+
+By default, the converter uses the coarsest usable authored source LOD for BF2's `_low1` model. JKA GLM LOD hierarchies and recognised Bounty Hunter BIN descriptor levels are read automatically. GOH inputs can supply explicit LOD metadata, clear `body_LOD0` / `body_LOD1` names, or reviewed mesh lists. The converter preserves the selected level's topology, UVs, materials and source weight assignments while remapping its weights to BF2's low skeleton. It does not decimate an authored LOD again.
+
+Set `"source_lod": 1` on a roster row to select a particular source level, `"lod_mode": "source"` to require one, or `"lod_mode": "generate"` to force the fallback. The default is `"lod_mode": "auto"`. Missing explicit levels fail instead of silently switching.
+
+Without a usable source LOD, the existing fallback decimates eligible JKA/Bounty Hunter parts to 42%, retaining small facial surfaces. GOH's fallback currently retains its full geometry on the low skeleton; it does **not** promise polygon reduction for a monolithic GOH mesh. LOD discovery never treats arbitrary hidden variants as lower-detail geometry. See [source LOD configuration](docs/inputs.md#source-lods) and each model's `source.lod` entry in `conversion_report.json`.
 
 ## Validation and limits
 

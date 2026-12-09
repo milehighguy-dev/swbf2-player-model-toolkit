@@ -12,6 +12,7 @@ The native audits check:
 - CPU and GPU packed weights, including their D3DCOLOR R/G/B index layout.
 - Conflicting weights at duplicate seam vertices.
 - Native positions, UVs with Direct3D's V convention, and corner normals.
+- Rigid one-bone and blended three-influence buffer layouts. Rigid native vertices and normals are transformed from bone-local space before surface comparison.
 - Every source triangle's identity and winding against native triangle strips.
 - Native bind matrices against the custom full/low skeleton profiles.
 
@@ -21,6 +22,8 @@ Checks of source geometry and checks of compiled data are separate from a succes
 
 During packaging, local examples from all three games were converted from reviewed Blender scenes. The six resulting full/low models were compiled and passed the native audits. The raw FBX, GLM and BIN import paths were also exercised using local inputs. No fixtures, proprietary bytes, output models or personal configuration files are distributed in this repository.
 
+Source-LOD testing includes a JKA Weequay GLM (3,089 high triangles, 469 in its coarsest authored LOD) and a Bounty Hunter Outland thug BIN (1,016 high, 254 authored low). Both selected levels retain their triangle counts through export and native compilation. A local GOH sample has no source LOD metadata and exercises fallback instead; a separate locally authored GOH Blender fixture exercises the labelled-LOD route. That fixture is not evidence of original GOH game LODs.
+
 ## Asset-free checks
 
 ```powershell
@@ -28,4 +31,10 @@ python -m unittest discover -s tests -v
 python tools/audit_release.py
 ```
 
-The unit tests exercise configuration path resolution and rejection of ambiguous inputs, unsupported games, unsafe names, duplicate keys and conflicting skeleton banks, plus UCFB alignment, repeated tags and malformed containers. The release audit reads only tracked files and rejects game-asset file types, local input/output folders, personal absolute paths and common credential patterns. These checks run in GitHub Actions without Blender or any game files.
+An optional asset-free Blender integration check also verifies evaluated import hierarchy scales, prepared-scene variant/tag exclusions and source LOD selection:
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 --python tools/smoke_blender_adapter.py
+```
+
+The unit tests exercise configuration path resolution and rejection of ambiguous inputs, unsupported games, unsafe names, duplicate keys and conflicting skeleton banks, plus deterministic source LOD selection, fallback, exclusions, explicit mesh lists, metadata classification, native skin-buffer layouts, UCFB alignment, repeated tags and malformed containers. The release audit reads only tracked files and rejects game-asset file types, local input/output folders, personal absolute paths and common credential patterns. These checks run in GitHub Actions without Blender or any game files.

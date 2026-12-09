@@ -112,7 +112,7 @@ def shadows(parts,material,bones=None):
  return result
 
 for item in roster:
- key=item['key'];unit=CFG.prefix+'_inf_'+key;parts,sw,parents,source=load(item)
+ key=item['key'];unit=CFG.prefix+'_inf_'+key;parts,source_low,sw,parents,source=load(item)
  profile={**MAPS[item['game']],**item.get('bone_map',{})};mp={s:t for s,t in profile.items() if s in sw};inverse={v:k for k,v in mp.items()}
  # Some source games have two chest joints instead of BF2's three.
  if 'bone_ribcage' not in inverse:
@@ -143,7 +143,7 @@ for item in roster:
  skeleton=dict(profileVersion=4,game=item['game'],profile=rigprofile,bank=rigbank,lowBank=rigbank+'lz',core=CORE,parents=PARENTS,world=serial(tw),lowWorld=serial(lowworld),lowParents=LOWPARENTS,sourceAnatomy={n:list(v) for n,v in anatomy.items()},proportions=anatomy_report,motion='Default infantry; AnimationName omitted as in stock Wookiee')
  (OUT/'skeletons'/(rigprofile+'.json')).write_text(json.dumps(skeleton,indent=2))
  stats=[];dropped=0;orphans=0
- for ob in parts:
+ for ob in dict.fromkeys(parts+source_low):
   names=[g.name for g in ob.vertex_groups];rows=[]
   source_faces=[tuple(p.vertices) for p in ob.data.polygons]
   source_normals=[n.vector.copy() for n in ob.data.corner_normals];normal_transforms=[]
@@ -166,8 +166,8 @@ for item in roster:
   for p in ob.data.polygons:p.use_smooth=True
   ob.data.normals_split_custom_set([(normal_transforms[lp.vertex_index]@source_normals[lp.index]).normalized() for lp in ob.data.loops])
   assert [tuple(p.vertices) for p in ob.data.polygons]==source_faces,(key,ob.name,'Source winding changed')
-  stats.append({'mesh':ob.name,'vertices':len(ob.data.vertices),'triangles':sum(len(p.vertices)-2 for p in ob.data.polygons)})
- mats,matmap=textures(parts,unit);segs=[]
+  stats.append({'mesh':ob.name,'detail':'high' if ob in parts else 'source_lod','vertices':len(ob.data.vertices),'triangles':sum(len(p.vertices)-2 for p in ob.data.polygons)})
+ mats,matmap=textures(list(dict.fromkeys(parts+source_low)),unit);segs=[]
  for ob in parts:segs+=segments([ob],matmap,ob.get('UV_flip',item['game']=='swbh'),omit_colors=item['game']=='goh')
  nodes=[Model(name='DummyRoot'),Model(name=unit,parent='DummyRoot',model_type=ModelType.SKIN,bone_map=core.copy(),geometry=segs)]
  for n in NODES:
@@ -177,10 +177,10 @@ for item in roster:
  low=[]
  from foot_bind import low_fit
  lowfootfit=low_fit(tw,lowworld,item['game'])
- for ob in parts:
+ for ob in source_low or parts:
   cp=ob.copy();cp.data=ob.data.copy();bpy.context.scene.collection.objects.link(cp);bpy.context.view_layer.objects.active=cp
   # Retain small facial/eye surfaces and monolithic GOH faces intact.
-  if item['game']!='goh' and not any(s in ob.name.lower() for s in ['head','eye','face','teeth']):
+  if not source_low and item['game']!='goh' and not any(s in ob.name.lower() for s in ['head','eye','face','teeth']):
    mod=cp.modifiers.new('Game LOD','DECIMATE');mod.ratio=.42;bpy.ops.object.modifier_apply(modifier=mod.name)
   if lowfootfit:
    originalnormals=[n.vector.copy() for n in cp.data.corner_normals];normalfit=[]
@@ -203,6 +203,7 @@ for item in roster:
  lowsegs=[]
  lowbones=[n for n in LOWNODES if n.startswith('bone_')]
  for ob in low:lowsegs+=segments([ob],matmap,ob.get('UV_flip',item['game']=='swbh'),lowbones,omit_colors=item['game']=='goh')
+ if source_low:assert sum(len(s.triangles) for s in lowsegs)==source['lod']['sourceTriangles'],'Authored source LOD topology changed'
  lownodes=[Model(name='DummyRoot'),Model(name=unit+'_low1',parent='DummyRoot',model_type=ModelType.SKIN,bone_map=lowbones.copy(),geometry=lowsegs)]
  for n in LOWNODES:
   m=rig_local(lowworld,n,LOWPARENTS);lownodes.append(Model(name=n,parent=LOWPARENTS[n] or unit+'_low1',model_type=ModelType.BONE if n in lowbones else ModelType.NULL,transform=ModelTransform(cv(m.translation),cq(m.to_quaternion()))))

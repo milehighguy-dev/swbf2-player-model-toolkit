@@ -6,7 +6,7 @@ from settings import current
 CFG=current();CFG.add_dependencies();O=CFG.output
 from io_scene_swbf_msh.msh_scene_read import read_scene
 from stock_compat import CORE,LOWNODES
-report={}
+report={};conversions=json.loads((O/'conversion_report.json').read_text())
 for item in CFG.roster():
  for low in [False,True]:
   name=CFG.prefix+'_inf_'+item['key']+('_low1' if low else '')
@@ -28,6 +28,10 @@ for item in CFG.roster():
     if not m.hidden:count+=len(g.positions);triangles+=len(g.triangles)
   assert count and triangles
   report[name]=dict(vertices=count,triangles=triangles,maximumInfluences=3,allBonesAndTexturesResolved=True)
+  conversion=conversions[item['key']];assert triangles==conversion['lowTriangles' if low else 'highTriangles']
+  if low:
+   lod=conversion['source']['lod'];report[name]['lod']=lod
+   if lod['mode']=='source':assert triangles==lod['sourceTriangles']<lod['highTriangles'],'Authored LOD triangle count changed'
 banks=json.loads((O/'animation_report.json').read_text());assert banks['customMotionClips']==0
 for bank in banks['banks']:
  folder=O/'skeleton_banks'/bank;assert [p.name for p in folder.glob('*.msh')]==['basepose.msh']

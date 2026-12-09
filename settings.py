@@ -44,9 +44,21 @@ class Settings:
     if not item.get(field):raise ValueError('Roster row missing '+field)
    if item['game'] not in GAMES:raise ValueError('Supported games: goh, jka, swbh')
    if not re.fullmatch(r'[a-z][a-z0-9_]{0,39}',item['key']):raise ValueError('Invalid model key: '+str(item['key']))
+   if re.search(r'_(?:lod|low)\d+$',item['key']):raise ValueError('Model key ends with a reserved native LOD suffix: '+item['key'])
    if item['key'] in seen:raise ValueError('Duplicate model key: '+item['key'])
    seen.add(item['key'])
    if bool(item.get('blend'))==bool(item.get('source')):raise ValueError('Specify exactly one of blend or source for '+item['key'])
+   if item.get('lod_mode','auto') not in ['auto','source','generate']:raise ValueError('lod_mode must be auto, source, or generate')
+   level=item.get('source_lod','coarsest')
+   if level!='coarsest' and (not isinstance(level,int) or isinstance(level,bool) or level<1):raise ValueError('source_lod must be a positive integer or coarsest')
+   explicit=item.get('source_lod_meshes',{})
+   if not isinstance(explicit,dict):raise ValueError('source_lod_meshes must map levels to mesh-name lists')
+   meshes=set()
+   for lod,names in explicit.items():
+    if not re.fullmatch(r'0|[1-9]\d*',str(lod)) or not isinstance(names,list) or not names or any(not isinstance(n,str) or not n for n in names):raise ValueError('Invalid source_lod_meshes group')
+    for name in names:
+     if name in meshes:raise ValueError('Mesh assigned to more than one source LOD: '+name)
+     meshes.add(name)
    for field in ['blend','source','asset_root','material_profiles','asset_inventory','aset','texture_root']:
     if item.get(field):item[field]=str(resolve_path(item[field],self.roster_path.parent))
    profile=item.get('skeleton_profile',item['game']);bank=item.get('skeleton_bank',{'goh':'pgoh','jka':'pjka','swbh':'psbh'}[item['game']])

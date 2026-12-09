@@ -8,6 +8,8 @@ from settings import current
 CFG=current();CFG.add_dependencies()
 from io_scene_swbf_msh.msh_scene_read import read_scene
 from ucfb import fields,resources,unpack
+from native_vertex import skin_at
+from native_geometry import bone_frames,surface_at
 S=CFG.output;rs=list(resources(unpack((S/'compiled/models.lvl').read_bytes())));names={};reports={}
 for tag,b in rs:
  if tag==b'skel':
@@ -21,7 +23,7 @@ for modelname in [CFG.prefix+'_inf_'+k+suffix for k in [i['key'] for i in CFG.ro
    for p,ws in zip(seg.positions,seg.weights):vertices.append(p);sourcew.append({source.models[w.bone].name:w.weight for w in ws if w.weight>1e-7})
  kd=KDTree(len(vertices))
  for i,p in enumerate(vertices):kd.insert(p,i)
- kd.balance();worstcpu=0;worstgpu=0;count=0;blended=0;influence=collections.Counter();seamweights=collections.defaultdict(set)
+ kd.balance();worstcpu=0;worstgpu=0;count=0;blended=0;influence=collections.Counter();seamweights=collections.defaultdict(set);frames=bone_frames(rs,modelname)
  for tag,body in rs:
   if tag!=b'modl':continue
   fs=list(fields(body))
@@ -29,17 +31,19 @@ for modelname in [CFG.prefix+'_inf_'+k+suffix for k in [i['key'] for i in CFG.ro
   for tag,body in fs:
    if tag!=b'segm':continue
    chunks=list(fields(body));bm=dict(chunks)[b'BMAP'];palette=list(bm[4:]);vbufs=[b for t,b in chunks if t==b'VBUF'];full=next(v for v in vbufs if not struct.unpack_from('<III',v)[2]&0x1000);packed=next(v for v in vbufs if struct.unpack_from('<III',v)[2]&0x1000)
-   n,stride,flags=struct.unpack_from('<III',full);gn,gs,gf=struct.unpack_from('<III',packed);assert n==gn and flags&8 and gf&8
+   n,stride,flags=struct.unpack_from('<III',full);gn,gs,gf=struct.unpack_from('<III',packed);assert n==gn and flags&4 and gf&4 and bool(flags&8)==bool(gf&8)
    for i in range(n):
-    at=12+i*stride;p=struct.unpack_from('<3f',full,at);_,index,distance=kd.find(p);assert distance<.00003,(modelname,p,distance)
-    # The GPU indices use D3DCOLOR R/G/B order, not little-endian byte order.
-    a,b=struct.unpack_from('<2f',full,at+12);word=struct.unpack_from('<I',full,at+20)[0];idx=[(word>>16)&255,(word>>8)&255,word&255];weights=[a,b,1-a-b]
-    ga=12+i*gs;word=struct.unpack_from('<I',packed,ga+8)[0];a=((word>>16)&255)/255;b=((word>>8)&255)/255;gweights=[a,b,1-a-b];word=struct.unpack_from('<I',packed,ga+12)[0];gidx=[(word>>16)&255,(word>>8)&255,word&255]
-    skin=dict(chunks)[b'SKIN'];sn,si=struct.unpack_from('<II',skin);assert sn==n and si==3
-    record=skin[8+i*5:13+i*5]
-    for j,w in enumerate(gweights):
-     if w>.00001:assert record[j+2]==gidx[j],(modelname,i,list(record),gidx,gweights)
-    assert abs(record[0]/255-gweights[0])<1e-6 and abs(record[1]/255-gweights[1])<1e-6
+    p,_,_=surface_at(full,i,palette,frames);_,index,distance=kd.find(p);assert distance<.00003,(modelname,p,distance)
+    # Authored low LODs can contain only rigid weights. ModelMunge then omits
+    # blend-weight fields; validate that layout rather than inventing weights.
+    idx,weights=skin_at(full,i);gidx,gweights=skin_at(packed,i)
+    skin=dict(chunks)[b'SKIN'];sn,si=struct.unpack_from('<II',skin);assert sn==n and si==len(weights)
+    if si==3:
+     record=skin[8+i*5:13+i*5]
+     for j,w in enumerate(gweights):
+      if w>.00001:assert record[j+2]==gidx[j],(modelname,i,list(record),gidx,gweights)
+     assert abs(record[0]/255-gweights[0])<1e-6 and abs(record[1]/255-gweights[1])<1e-6
+    else:assert si==1 and skin[8+i]==gidx[0]
     def named(indices,weights):
      out=collections.defaultdict(float)
      for j,w in zip(indices,weights):

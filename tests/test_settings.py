@@ -30,5 +30,11 @@ class SettingsTests(unittest.TestCase):
  def test_source_specific_paths_and_bank_are_resolved(self):
   cfg=self.config([self.row(skeleton_profile='large',skeleton_bank='pbig',texture_root='textures')]);r=cfg.roster()[0]
   self.assertEqual(r['skeleton_bank'],'pbig');self.assertEqual(Path(r['texture_root']),self.root/'textures')
+ def test_invalid_lod_settings_fail(self):
+  for options in [dict(lod_mode='guess'),dict(source_lod=0),dict(source_lod=True),dict(source_lod_meshes={'1':'body'}),dict(source_lod_meshes={'0':['same'],'1':['same']})]:
+   with self.subTest(options=options),self.assertRaises(ValueError):self.config([self.row(**options)]).roster()
+ def test_native_lod_suffix_is_reserved_for_generated_models(self):
+  for key in ['pirate_lod1','pirate_low1']:
+   with self.subTest(key=key),self.assertRaisesRegex(ValueError,'reserved'):self.config([self.row(key=key)]).roster()
 
 if __name__=='__main__':unittest.main()

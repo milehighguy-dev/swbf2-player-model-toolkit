@@ -17,6 +17,8 @@
     "source": "../inputs/jka/models/players/weequay/model.glm",
     "asset_root": "../inputs/jka",
     "skin": "default",
+    "lod_mode": "auto",
+    "source_lod": "coarsest",
     "skeleton_profile": "jka_mercenary",
     "skeleton_bank": "pj01",
     "calibration_profile": "jka"

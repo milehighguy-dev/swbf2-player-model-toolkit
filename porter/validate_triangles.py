@@ -8,6 +8,7 @@ from io_scene_swbf_msh.msh_scene_read import read_scene
 from mathutils import Vector
 from mathutils.kdtree import KDTree
 from ucfb import fields,resources,unpack
+from native_geometry import bone_frames,surface_at
 rs=list(resources(unpack((O/'compiled/models.lvl').read_bytes())));report={}
 def point(p,u):return tuple(round(x,5) for x in (*p,*u))
 for name in [CFG.prefix+'_inf_'+i['key']+suffix for i in CFG.roster() for suffix in ['', '_low1']]:
@@ -24,11 +25,11 @@ for name in [CFG.prefix+'_inf_'+i['key']+suffix for i in CFG.roster() for suffix
   points=list(points);kd=KDTree(len(points))
   for j,p in enumerate(points):kd.insert(Vector(p[:3]),j)
   kd.balance();trees[tx]=(points,kd)
- native=next(b for t,b in rs if t==b'modl' and dict(fields(b)).get(b'NAME')==name.encode()+b'\0')
+ native=next(b for t,b in rs if t==b'modl' and dict(fields(b)).get(b'NAME')==name.encode()+b'\0');frames=bone_frames(rs,name)
  for t,b in fields(native):
   if t!=b'segm':continue
   fs=list(fields(b));d=dict(fs);vs=[v for t,v in fs if t==b'VBUF'];vb=next(v for v in vs if not struct.unpack_from('<III',v)[2]&0x1000);n,st,fl=struct.unpack_from('<III',vb)
-  verts=[point(struct.unpack_from('<3f',vb,12+i*st),struct.unpack_from('<2f',vb,12+i*st+36+(4 if fl&128 else 0))) for i in range(n)]
+  palette=list(d[b'BMAP'][4:]);samples=[surface_at(vb,i,palette,frames) for i in range(n)];verts=[point(p,uv) for p,normal,uv in samples]
   ib=d[b'IBUF'];count=struct.unpack_from('<I',ib)[0];indices=struct.unpack_from('<'+'H'*count,ib,4)
   tx=next(v[4:].rstrip(b'\0').decode() for t,v in fs if t==b'TNAM' and v[:4]==bytes(4))
   points,kd=trees[tx];canonical=[]
