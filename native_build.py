@@ -1,0 +1,42 @@
+"""Compile resource-only native assets; never installs a map or launches the game."""
+from pathlib import Path
+import json,os,re,shutil,subprocess,tempfile,hashlib
+from porter.ucfb import fields,unpack,resources,chunk
+
+def compile_models(settings):
+ out=settings.output;report=json.loads((out/'source_validation.json').read_text())
+ if not report['validated']:raise RuntimeError('Run convert and resolve source validation first')
+ native=out/'compiled';native.mkdir(exist_ok=True);logs=out/'logs';logs.mkdir(exist_ok=True)
+ stage=Path(tempfile.mkdtemp(prefix='swbfport_'));src=stage/'source';src.mkdir();handoff=json.loads((out/'handoff/manifest.json').read_text())
+ for name in handoff['sourceFiles']:
+  if Path(name).name!=name:raise ValueError('Invalid exported source filename')
+  shutil.copy2(out/'msh'/name,src/name)
+ build=stage/'native';build.mkdir();env=os.environ.copy();env['PATH']=str(settings.bin)+';'+env.get('PATH','')
+ def run(tool,args,label,cwd=stage):
+  binary=settings.bin/(tool+'.exe')
+  if not binary.is_file():raise FileNotFoundError(binary)
+  try:p=subprocess.run([str(binary),*map(str,args)],cwd=cwd,env=env,capture_output=True)
+  except OSError as exc:raise RuntimeError(f'{tool} could not start: {exc}. See docs/troubleshooting.md; no SDK binaries are bundled.') from exc
+  log=logs/(label+'.log');log.write_bytes(p.stdout+p.stderr)
+  if p.returncode:raise RuntimeError(f'{tool} failed with exit {p.returncode}: {log}')
+  for path in cwd.glob('*.log'):
+   text=path.read_text(errors='replace');shutil.copy2(path,logs/(label+'_'+path.name))
+   if re.search(r'ERROR\[|\*\*\* ERROR|\b[1-9]\d* Errors|Missing file ',text,re.I):raise RuntimeError(f'Native compiler errors in {path}')
+ run('PC_ModelMunge',['-inputfile','*.msh','-platform','PC','-sourcedir',src,'-outputdir',build],'models')
+ run('PC_TextureMunge',['-inputfile','*.tga','-platform','PC','-sourcedir',src,'-outputdir',build],'textures')
+ bankreport=json.loads((out/'animation_report.json').read_text())
+ for bank in bankreport['banks']:
+  folder=stage/bank;shutil.copytree(out/'skeleton_banks'/bank,folder)
+  run('ZenAsset',['/multimsh','/writefiles','/keepframe0','/specialquathack','/dest',bank+'.zaf'],bank+'_skeleton',folder)
+  if not (folder/(bank+'.zaf')).is_file():raise RuntimeError('ZenAsset did not write '+bank+'.zaf')
+  run('binmunge',['-inputfile','*.zaf','-chunkid','zaf_','-ext','zafbin','-outputdir',build],bank+'_zaf',folder)
+ # No ZAA files: default infantry motions remain inherited from BF2.
+ compiled=[]
+ for pattern in ['*.model','*.texture','*.zafbin']:
+  for path in sorted(build.glob(pattern)):
+   shutil.copy2(path,native/path.name);compiled.append(path)
+ if not compiled:raise RuntimeError('No native resources were produced')
+ payload=b''.join(chunk(tag,b) for path in compiled for tag,b in resources(unpack(path.read_bytes())))
+ bundle=chunk(b'ucfb',payload);(native/'models.lvl').write_bytes(bundle)
+ (out/'native_build.json').write_text(json.dumps(dict(validatedBuild=True,stage=str(stage),models=len(list(build.glob('*.model'))),textures=len(list(build.glob('*.texture'))),skeletonBanks=bankreport['banks'],customMotionClips=0,bundleSHA256=hashlib.sha256(bundle).hexdigest(),installed=False),indent=2))
+ print('Compiled resource bundle:',native/'models.lvl')

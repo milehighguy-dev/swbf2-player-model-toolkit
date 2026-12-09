@@ -1,0 +1,14 @@
+{
+  "blender": "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe",
+  "sdk": "C:/SWBF2_ModTools/BF2_ModTools",
+  "output": "../output",
+  "roster": "roster.example.json",
+  "prefix": "port",
+  "threads": 6,
+  "dependencies": {
+    "msh": "C:/modding/SWBF-msh-Blender-IO/io_scene_swbf_msh",
+    "jka": "C:/modding/Blender-Jedi-Academy-Tools/jediacademy",
+    "swbh": "C:/modding/swbh-art-tools"
+  },
+  "swbh_data": "C:/Games/STAR WARS Bounty Hunter/data/data"
+}

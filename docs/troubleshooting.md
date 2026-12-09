@@ -1,0 +1,33 @@
+# Troubleshooting
+
+## Missing importer modules
+
+Set `dependencies.msh` to the actual `io_scene_swbf_msh` package directory, `dependencies.jka` to the actual `jediacademy` package directory, and `dependencies.swbh` to the SWBH Art Tools repository containing `swbh_character_rig.py`. The launcher adds their parent/module directories to Blender's import path. The toolkit does not install third-party plugins automatically.
+
+## JKA importer version differences
+
+The raw JKA adapter includes a narrow source-method adaptation tested with importer version 2.1.0. It depends on that method's structure and may reject an incompatible importer revision. Use the tested importer or import/review the character in Blender and provide that `.blend`. Do not suppress an import failure and export partial surfaces.
+
+## A model has unusual proportions or missing bone names
+
+Check `porter/profiles.py`, your source rig and its vertex groups. A semantic ancestor fallback cannot supply a required head, hand, foot or neck joint that does not exist. Nonhumanoids and creatures need their own authored rigs. Models with different bind proportions should not share one profile.
+
+## Feet or weapons still look wrong
+
+See [calibration](calibration.md). Calibration presets are measured starting values. Ground-height scaling cannot correct an angled sole, and moving a muzzle cannot correct a hand attachment.
+
+## Native compiler cannot start
+
+On some Windows setups the old SDK executables fail before reading input, including an `Illegal System DLL Relocation` startup error. This is distinct from errors in an MSH. Try running the command from a normal local PowerShell session with the same SDK and short temporary paths. Do not patch system DLLs or disable persistent security settings. If your execution host restricts legacy compiler startup, use its supported local-execution approval mechanism.
+
+## Compiler warnings
+
+The soldier exports intentionally use native soldier collision instead of static mesh collision, so the old compiler can report a no-collision warning. A split-catalog warning also occurs on some character meshes. The toolkit does not treat warnings alone as successful geometry: the subsequent triangle, winding and skin-buffer audits must still pass. Any native error aborts the build.
+
+## Shader appearance differs from the source game
+
+The exported textures use BF2 materials. Unity mask/matcap channels, JKA shader programs and Bounty Hunter lighting are not reproduced wholesale. Prepare transparent or special surfaces in a reviewed Blender input and inspect the native result.
+
+## Integration
+
+The generated `models.lvl` is a resource bundle. Load it before the side/unit that refers to its geometry and skeleton banks, or integrate the resources through your side's usual munging setup. Add the generated rig properties to a complete infantry ODF with working weapons and sounds. The toolkit deliberately does not replace your mission, localization or installed addon.

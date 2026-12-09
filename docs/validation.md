@@ -1,0 +1,31 @@
+# Validation
+
+## Local checks with owned game data
+
+`convert` validates source winding while fitting, exports a maximum of three normalised influences per vertex, and writes `source_validation.json`. This verifies names, required bones, finite positions, texture dependencies, valid triangle indices and basepose-only banks.
+
+`compile` invokes the installed PC ModelMunge and TextureMunge tools, plus ZenAsset and binmunge for skeleton ZAF data. It checks process exit codes and native error summaries, then writes a resource-only UCFB bundle. It does not create a mission or class.
+
+The native audits check:
+
+- Skin influence indices resolved through the scene, skeleton and per-segment bone palettes.
+- CPU and GPU packed weights, including their D3DCOLOR R/G/B index layout.
+- Conflicting weights at duplicate seam vertices.
+- Native positions, UVs with Direct3D's V convention, and corner normals.
+- Every source triangle's identity and winding against native triangle strips.
+- Native bind matrices against the custom full/low skeleton profiles.
+
+Checks of source geometry and checks of compiled data are separate from a successful BF2 load, spawn, movement test or visual review.
+
+## Extraction smoke tests
+
+During packaging, local examples from all three games were converted from reviewed Blender scenes. The six resulting full/low models were compiled and passed the native audits. The raw FBX, GLM and BIN import paths were also exercised using local inputs. No fixtures, proprietary bytes, output models or personal configuration files are distributed in this repository.
+
+## Asset-free checks
+
+```powershell
+python -m unittest discover -s tests -v
+python tools/audit_release.py
+```
+
+The unit tests exercise configuration path resolution and rejection of ambiguous inputs, unsupported games, unsafe names, duplicate keys and conflicting skeleton banks, plus UCFB alignment, repeated tags and malformed containers. The release audit reads only tracked files and rejects game-asset file types, local input/output folders, personal absolute paths and common credential patterns. These checks run in GitHub Actions without Blender or any game files.

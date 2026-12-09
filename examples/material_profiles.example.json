@@ -1,0 +1,4 @@
+{
+  "character_body_mat": {"mainTexture": "character_body_albedo"},
+  "character_head_mat": {"mainTexture": "character_head_albedo"}
+}

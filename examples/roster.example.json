@@ -1,0 +1,33 @@
+[
+  {
+    "key": "goh_pirate",
+    "name": "GOH humanoid example",
+    "game": "goh",
+    "source": "../inputs/goh/character.fbx",
+    "material_profiles": "../inputs/goh/material_profiles.json",
+    "texture_root": "../inputs/goh/textures",
+    "skeleton_profile": "goh_pirate",
+    "skeleton_bank": "pg01",
+    "calibration_profile": "goh"
+  },
+  {
+    "key": "jka_mercenary",
+    "name": "Jedi Academy humanoid example",
+    "game": "jka",
+    "source": "../inputs/jka/models/players/weequay/model.glm",
+    "asset_root": "../inputs/jka",
+    "skin": "default",
+    "skeleton_profile": "jka_mercenary",
+    "skeleton_bank": "pj01",
+    "calibration_profile": "jka"
+  },
+  {
+    "key": "bh_thug",
+    "name": "Bounty Hunter humanoid example",
+    "game": "swbh",
+    "source": "../inputs/swbh/actors/characters/tatooinearmedthuga/tatooinearmedthuga.bin",
+    "skeleton_profile": "bh_thug",
+    "skeleton_bank": "pb01",
+    "calibration_profile": "swbh"
+  }
+]
