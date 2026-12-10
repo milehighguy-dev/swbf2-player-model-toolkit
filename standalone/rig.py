@@ -166,6 +166,27 @@ class Rig:
    out.append(m)
   return out
 
+ def standing_height(self,meshes,rest,mesh_bind=None):
+  """Sole-to-head height in the shared stock rifle idle, independent of root lift."""
+  pose=self.pose(rest);mesh_bind=mesh_bind or rest;mat={n:pose[n]@np.linalg.inv(mesh_bind[n]) for n in mesh_bind if n in pose};heads=[];feet=[]
+  for mesh in meshes:
+   if mesh.lod:continue
+   for p,row in zip(mesh.positions,mesh.weights):
+    head=row.get('bone_head',0)>=.5;foot=sum(w for n,w in row.items() if n.endswith(('_foot','_toe')))>=.4
+    if not head and not foot:continue
+    value=sum((transform(p,mat[n])*w for n,w in row.items()),np.zeros(3))[2]
+    if head:heads.append(value)
+    if foot:feet.append(value)
+  if not heads or not feet:raise ValueError('Cannot measure stock height without weighted head and foot surfaces; select Original height for an incomplete mesh')
+  height=float(max(heads)-min(feet))
+  if not np.isfinite(height) or height<=0:raise ValueError('Invalid standing character height')
+  return height
+
+ def stock_height(self):
+  reference=read(self.root.parents[1]/'sides/IMP/msh/imp_inf_stormtrooper.msh')
+  parts=[m for n in reference.nodes if n.kind==1 and not n.hidden for m in n.meshes]
+  return self.standing_height(parts,self.stock,reference.worlds())
+
  def ground(self,meshes,rest,low=False):
   pose=self.pose(rest,low);mat={n:pose[n]@np.linalg.inv(rest[n]) for n in rest};points=[]
   for mesh in meshes:

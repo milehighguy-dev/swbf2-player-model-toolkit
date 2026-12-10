@@ -1,6 +1,14 @@
 # Bone-driven GOH conversion
 
-Automatic conversion is selected by source format, never by a character or file name. Every GOH humanoid uses the same semantic bone map, signed wrist-axis conventions, socket transport and sole measurement. Output skeletons preserve source limb lengths and inherit stock BF2 motion.
+Automatic conversion is selected by source format, never by a character or file name. Every GOH humanoid uses the same semantic bone map, signed wrist-axis conventions, socket transport and sole measurement. Output skeletons preserve relative source limb proportions and inherit stock BF2 motion.
+
+## Height policy
+
+Stock height is the default for every source format. The importer measures weighted foot soles and the top of weighted head geometry in the same SDK rifle standing-idle frame for the source and stock stormtrooper. It derives one uniform scale factor, applies it to source vertices and all bone/socket translations, then rebuilds both skeleton detail levels. Wrist poses and weapon attachments are recalculated from the scaled source; native weapon grip offsets keep their native dimensions. A final height check must match the reference within native precision.
+
+The mesh's proportions, topology, UVs, normals and skin weights are retained. The height report records the source height, reference height, applied factor and final measurement. Height includes the head's helmet or other weighted head geometry; differing idle stances can still vary the visual comparison during play.
+
+Choose Original source height in the app or `--height original` on the CLI to disable height normalization. `SkeletonRootScale` remains a separate ground-contact setting and does not uniformly scale the character.
 
 ## Source hierarchy and bind poses
 

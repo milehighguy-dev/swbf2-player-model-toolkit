@@ -15,6 +15,7 @@ def main(argv=None):
  p.add_argument('--asset-root',type=Path,help='JKA extracted root containing models/')
  p.add_argument('--gla',type=Path,help='Optional explicit JKA GLA skeleton')
  p.add_argument('--skin',default='default',help='JKA skin name (default: default)')
+ p.add_argument('--height',choices=['stock','original'],default='stock',help='Match stock stormtrooper height (default), or retain source height')
  p.add_argument('--profile',help='Optional existing skeleton calibration profile')
  p.add_argument('--first-person',default='auto',choices=['auto','none','bone','rodian','gran','weequay','nikto','hondo','quarren','klatooinian'],help='Complete-arm calibration (auto uses shared GOH bone frames; named presets are explicit legacy options)')
  p.add_argument('--prefix',default='port',help='Short output filename prefix')
@@ -32,7 +33,7 @@ def main(argv=None):
   from standalone.app import launch
   launch();return 0
  if not args.sdk or not args.output:p.error('--source requires --sdk and --output')
- options={'skin':args.skin,'first_person_profile':args.first_person}
+ options={'height_mode':args.height,'skin':args.skin,'first_person_profile':args.first_person}
  for key,value in [('texture_root',args.textures),('asset_root',args.asset_root),('gla',args.gla),('calibration_profile',args.profile)]:
   if value:options[key]=str(value)
  from standalone.convert import convert

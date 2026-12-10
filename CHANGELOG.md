@@ -1,5 +1,11 @@
 # Changes
 
+## 2.2.0 - 2026-12-10
+
+- Match stock stormtrooper standing height by default while uniformly preserving source proportions across geometry, full/low skeletons and attachments.
+- Add Stock BF2 height / Original source height in the app and `--height stock|original` on the CLI.
+- Record height normalization measurements and validate the final height separately from ground-contact root scaling.
+
 ## 2.1.1 - 2026-12-10
 
 - Retain authored prefab wrist poses separately from skin binds and check held-weapon wrist twist against the stock grip reference.

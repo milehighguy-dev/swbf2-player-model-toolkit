@@ -10,16 +10,17 @@ class Application:
   self.config=Path(os.environ.get('LOCALAPPDATA',Path.home()))/'SWBF2PlayerToolkit'/'settings.json'
   try:settings=json.loads(self.config.read_text())
   except (OSError,ValueError):settings={}
-  window.title('SWBF2 Player Model Toolkit');window.geometry('840x690');window.minsize(730,610);window.configure(bg='#f3f4f6')
+  window.title('SWBF2 Player Model Toolkit');window.geometry('840x725');window.minsize(730,645);window.configure(bg='#f3f4f6')
   style=ttk.Style();style.theme_use('clam');style.configure('TFrame',background='#f3f4f6');style.configure('TLabel',background='#f3f4f6',font=('Segoe UI',10));style.configure('TButton',font=('Segoe UI',10),padding=7);style.configure('TEntry',padding=5);style.configure('Title.TLabel',font=('Segoe UI Semibold',20));style.configure('Sub.TLabel',foreground='#515a68')
   outer=ttk.Frame(window,padding=24);outer.pack(fill='both',expand=True)
   ttk.Label(outer,text='Player Model Toolkit',style='Title.TLabel').pack(anchor='w')
   ttk.Label(outer,text='GOH · Jedi Academy · Bounty Hunter → Battlefront II',style='Sub.TLabel').pack(anchor='w',pady=(3,18))
-  self.source=tk.StringVar();self.sdk=tk.StringVar(value=settings.get('sdk',self.find_sdk()));self.destination=tk.StringVar(value=settings.get('destination',str(Path.home()/'Documents'/'SWBF2 Ports')));self.textures=tk.StringVar();self.profile=tk.StringVar(value='Automatic');self.first_person=tk.StringVar(value='Automatic');self.native=tk.BooleanVar(value=True)
+  self.source=tk.StringVar();self.sdk=tk.StringVar(value=settings.get('sdk',self.find_sdk()));self.destination=tk.StringVar(value=settings.get('destination',str(Path.home()/'Documents'/'SWBF2 Ports')));self.textures=tk.StringVar();self.profile=tk.StringVar(value='Automatic');self.height=tk.StringVar(value='Stock BF2 height');self.first_person=tk.StringVar(value='Automatic');self.native=tk.BooleanVar(value=True)
   self.row(outer,'Source character',self.source,self.choose_source)
   self.row(outer,'BF2 Mod Tools folder',self.sdk,lambda:self.choose_folder(self.sdk))
   self.row(outer,'Save conversions in',self.destination,lambda:self.choose_folder(self.destination))
   advanced=ttk.LabelFrame(outer,text='Optional',padding=10);advanced.pack(fill='x',pady=(10,12));self.row(advanced,'Texture folder',self.textures,lambda:self.choose_folder(self.textures))
+  hr=ttk.Frame(advanced);hr.pack(fill='x',pady=3);ttk.Label(hr,text='Character height',width=23).pack(side='left');ttk.Combobox(hr,textvariable=self.height,state='readonly',values=['Stock BF2 height','Original source height']).pack(side='left',fill='x',expand=True)
   pr=ttk.Frame(advanced);pr.pack(fill='x',pady=3);ttk.Label(pr,text='Skeleton calibration',width=23).pack(side='left');ttk.Combobox(pr,textvariable=self.profile,state='readonly',values=['Automatic','goh_auto','goh','goh_large','goh_hondo_gl','goh_klatooinian','jka','jka_gran','swbh']).pack(side='left',fill='x',expand=True)
   fp=ttk.Frame(advanced);fp.pack(fill='x',pady=3);ttk.Label(fp,text='First-person arms',width=23).pack(side='left');ttk.Combobox(fp,textvariable=self.first_person,state='readonly',values=['Automatic','None','bone','rodian','gran','weequay','nikto','hondo','quarren','klatooinian']).pack(side='left',fill='x',expand=True)
   ttk.Checkbutton(outer,text='Compile and check ready-to-use BF2 resources',variable=self.native).pack(anchor='w')
@@ -55,7 +56,7 @@ class Application:
   if not (sdk/'assets/Animations/SoldierAnimationBank/human_0/basepose.msh').is_file():messagebox.showerror('Choose BF2 Mod Tools','Choose the BF2_ModTools folder containing assets and ToolsFL.');return
   if not self.destination.get().strip():messagebox.showerror('Choose an output folder','Choose where to save the conversion.');return
   name=source.parent.name if source.stem.lower() in ('model','mesh') else source.stem;stamp=datetime.datetime.now().strftime('%Y%m%d_%H%M%S');output=dest/(name+'_'+stamp)
-  options={'first_person_profile':'auto' if self.first_person.get()=='Automatic' else self.first_person.get().lower()}
+  options={'height_mode':'stock' if self.height.get()=='Stock BF2 height' else 'original','first_person_profile':'auto' if self.first_person.get()=='Automatic' else self.first_person.get().lower()}
   if self.textures.get():options['texture_root']=self.textures.get()
   if self.profile.get()!='Automatic':options['calibration_profile']=self.profile.get()
   native=self.native.get();self.busy=True;self.result=None;self.convert_button.configure(state='disabled');self.open_button.configure(state='disabled');self.progress.start(12);self.append('Converting '+source.name)

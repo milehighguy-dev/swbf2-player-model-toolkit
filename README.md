@@ -12,6 +12,8 @@ Portable ZIPs are available from the artifacts on the latest successful [Windows
 2. Browse to the character's original **FBX**, **GLM**, or **BIN** file.
 3. Select your **BF2_ModTools** folder and an output location, then click **Convert character**.
 
+**Character height defaults to Stock BF2 height.** The converter uniformly scales the character to the SDK stormtrooper's sole-to-head height in the same standing idle, keeping its own proportions. Choose **Original source height** under Optional to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
+
 The app remembers the Mod Tools and output folders. It creates a fresh subfolder for each conversion and never installs into your game. Leave the compilation checkbox enabled for a checked native resource bundle, or disable it to export editable MSH sources only.
 
 You supply the extracted source model, its textures, and BF2 PC Mod Tools. The Mod Tools provide the stock reference skeletons, idle animations and native compilers. No game assets or SDK binaries are distributed with the application.
@@ -30,7 +32,7 @@ Select **Texture folder** if textures are stored separately. Automatic GOH conve
 
 - Full-detail and low-detail `.msh` models, textures, compiler options and closed skinned shadow proxies.
 - Original authored lower-detail geometry where available. When none exists, full geometry is retained on the low-detail skeleton; the report states this explicitly.
-- Source-proportioned full/low skeleton banks that inherit stock infantry animations.
+- Source-proportioned full/low skeleton banks with stock-height matching by default, inheriting stock infantry animations.
 - Ground-contact calibration and native weapon-attachment compensation.
 - Original source triangles, winding, UVs and transported normals, with original weights remapped to at most three influences per vertex.
 - An infantry ODF property fragment and a model resource list.
@@ -54,6 +56,7 @@ The executable supports the same switches as `toolkit.py`. When working from sou
 python toolkit.py
 python toolkit.py --source "C:/Assets/character/model.glm" --sdk "C:/BF2_ModTools" --output "output/character" --compile
 python toolkit.py --source "C:/Assets/character.fbx" --textures "C:/Assets/textures" --sdk "C:/BF2_ModTools" --output "output/character"
+python toolkit.py --source "C:/Assets/character.fbx" --height original --sdk "C:/BF2_ModTools" --output "output/original_size"
 python toolkit.py --validate "output/character"
 python toolkit.py --source "C:/Assets/character/model.glm" --first-person rodian --sdk "C:/BF2_ModTools" --output "output/character" --compile
 python -m unittest discover -s tests -v

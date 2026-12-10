@@ -60,6 +60,30 @@ def auto_options(path,options):
    if 'texture_root' not in options and (parent/'textures').is_dir():options['texture_root']=str(parent/'textures')
  return options
 
+def scaled_source(source,factor):
+ """Uniform physical scale: geometry and joint/socket translations together."""
+ out=copy.deepcopy(source)
+ for mesh in out.meshes:mesh.positions*=factor
+ for matrix in out.world.values():matrix[:3,3]*=factor
+ for pose in out.metadata.get('prefabWristPose',{}).values():
+  matrix=np.asarray(pose['localMatrix'],float);matrix[:3,3]*=factor;pose['localMatrix']=matrix.tolist()
+ return out
+
+
+def fit_height(rig,source,profile=None,bone_map=None,mode='stock'):
+ if mode not in ('stock','original'):raise ValueError('Height must be stock or original')
+ built=rig.build(source,profile,bone_map);bind,low,meshes,lowfits,report=built
+ if mode=='original':
+  report['height']={'mode':'original','uniformScale':1.,'reference':None};return built
+ target=rig.stock_height();original=rig.standing_height(meshes,bind);factor=target/original
+ if abs(factor-1)>1e-10:
+  bind,low,meshes,lowfits,report=rig.build(scaled_source(source,factor),profile,bone_map)
+ actual=rig.standing_height(meshes,bind);error=actual-target
+ if abs(error)>1e-5:raise ValueError('Stock height fit did not converge within native precision')
+ report['height']={'mode':'stock','uniformScale':factor,'originalStandingHeight':original,'stockStandingHeight':target,'convertedStandingHeight':actual,'heightError':error,'reference':'SDK stormtrooper, stock rifle standing idle frame 0','sourceProportionsPreserved':True}
+ return bind,low,meshes,lowfits,report
+
+
 def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=print,**options):
  source=Path(source);sdk=Path(sdk);output=Path(output);key=key or source.parent.name if source.stem.lower() in ('model','mesh') else key or source.stem
  key=re.sub('[^a-z0-9_]+','_',key.lower()).strip('_')[:32]
@@ -68,7 +92,7 @@ def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=pr
  output.mkdir(parents=True,exist_ok=True);folder=output/'msh';folder.mkdir(exist_ok=True);(output/'handoff').mkdir(exist_ok=True);(output/'req').mkdir(exist_ok=True)
  log('Reading original model, textures and LODs…');options=auto_options(source,options);src=load(source,**options)
  if not options.get('calibration_profile'):options['calibration_profile']='goh_auto' if src.metadata['game']=='goh' else src.metadata['game']
- log('Fitting original weights to the BF2 infantry hierarchy…');rig=Rig(sdk);bind,low,meshes,lowfits,report=rig.build(src,options.get('calibration_profile'),options.get('bone_map'))
+ log('Fitting original weights to the BF2 infantry hierarchy…');rig=Rig(sdk);bind,low,meshes,lowfits,report=fit_height(rig,src,options.get('calibration_profile'),options.get('bone_map'),options.get('height_mode','stock'))
  high=[m for m in meshes if m.lod==0];levels=sorted({m.lod for m in meshes});selected=max(levels);chosen=[m for m in meshes if m.lod==selected]
  if not high:raise ValueError('Source has no highest-detail geometry')
  lowmeshes=rig.low_meshes(chosen,lowfits);high=split_segments(high);lowmeshes=split_segments(lowmeshes);mats={};remap={}
