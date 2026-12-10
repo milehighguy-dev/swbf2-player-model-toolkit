@@ -12,11 +12,12 @@ def package():
  for package in ('numpy','scipy','Pillow','pyinstaller'):
   distribution=importlib.metadata.distribution(package)
   for file in distribution.files or []:
-   if any(word in file.name.lower() for word in ('license','copying','notice')) and Path(distribution.locate_file(file)).is_file():notices['third_party_licenses/'+package+'/'+str(file).replace('\\','/')]=Path(distribution.locate_file(file))
+   if '..' not in file.parts and any(word in file.name.lower() for word in ('license','copying','notice')) and Path(distribution.locate_file(file)).is_file():notices['third_party_licenses/'+package+'/'+str(file).replace('\\','/')]=Path(distribution.locate_file(file))
  runtime=Path(sys.base_prefix)
  for file in [runtime/'LICENSE.txt',runtime/'tcl/tcl8.6/license.terms',runtime/'tcl/tk8.6/license.terms']:
   if file.is_file():notices['third_party_licenses/python/'+file.parent.name+'_'+file.name]=file
  entries={'SWBF2PlayerToolkit.exe':exe,'README.md':ROOT/'README.md','LICENSE':ROOT/'LICENSE','THIRD_PARTY_NOTICES.md':ROOT/'THIRD_PARTY_NOTICES.md',**notices}
+ entries.update({'docs/'+p.name:p for p in (ROOT/'docs').glob('*.md')})
  with zipfile.ZipFile(destination,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
   for name,path in sorted(entries.items()):archive.write(path,name)
  digest=hashlib.sha256(destination.read_bytes()).hexdigest();destination.with_suffix('.zip.sha256').write_text(digest+'  '+destination.name+'\n')

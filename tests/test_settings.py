@@ -5,7 +5,7 @@ from settings import Settings,ROOT
 
 class SettingsTests(unittest.TestCase):
  def setUp(self):
-  self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name)
+  self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name).resolve()
  def config(self,rows,**overrides):
   (self.root/'roster.json').write_text(json.dumps(rows))
   data=dict(blender='blender.exe',sdk='sdk',output='out',roster='roster.json');data.update(overrides)

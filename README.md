@@ -6,6 +6,8 @@ Convert humanoid characters from **Galaxy of Heroes**, **Jedi Academy**, and **B
 
 ## Use the app
 
+Portable ZIPs are available from the artifacts on the latest successful [Windows build](https://github.com/milehighguy-dev/swbf2-player-model-toolkit/actions/workflows/windows.yml).
+
 1. Extract the portable Windows ZIP and open **SWBF2PlayerToolkit.exe**.
 2. Browse to the character's original **FBX**, **GLM**, or **BIN** file.
 3. Select your **BF2_ModTools** folder and an output location, then click **Convert character**.
