@@ -12,7 +12,7 @@ Portable ZIPs are available from the artifacts on the latest successful [Windows
 2. Browse to the character's original **FBX**, **GLM**, or **BIN** file.
 3. Select your **BF2_ModTools** folder and an output location, then click **Convert character**.
 
-**Character height defaults to Stock BF2 height.** The converter uniformly scales the character to the SDK stormtrooper's sole-to-head height in the same standing idle, keeping its own proportions. Choose **Original source height** under Optional to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
+**Character height defaults to Stock BF2 height.** The converter compares head-to-ankle joint height against the SDK infantry skeleton to derive one uniform scale, keeping source proportions. Antennas, hats and other mesh extremities do not affect it. Choose **Original source height** under Optional to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
 
 The app remembers the Mod Tools and output folders. It creates a fresh subfolder for each conversion and never installs into your game. Leave the compilation checkbox enabled for a checked native resource bundle, or disable it to export editable MSH sources only.
 

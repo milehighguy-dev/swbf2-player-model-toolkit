@@ -4,9 +4,9 @@ Automatic conversion is selected by source format, never by a character or file 
 
 ## Height policy
 
-Stock height is the default for every source format. The importer measures weighted foot soles and the top of weighted head geometry in the same SDK rifle standing-idle frame for the source and stock stormtrooper. It derives one uniform scale factor, applies it to source vertices and all bone/socket translations, then rebuilds both skeleton detail levels. Wrist poses and weapon attachments are recalculated from the scaled source; native weapon grip offsets keep their native dimensions. A final height check must match the reference within native precision.
+Stock height is the default for every source format. Its factor comes entirely from skeletons: compare the Z span from `bone_head` to the mean of `bone_l_foot` and `bone_r_foot` in the upright retargeted bind against the same joints in the SDK `human_0` infantry reference. The common retargeted frame has Z up. Mesh extrema, antenna tips, hats, hair, horns, weapons, idle animation and root lift do not enter this measurement. The head joint is an anatomical reference, not the top of the skull; species-specific heads and headwear retain their own size relative to the body.
 
-The mesh's proportions, topology, UVs, normals and skin weights are retained. The height report records the source height, reference height, applied factor and final measurement. Height includes the head's helmet or other weighted head geometry; differing idle stances can still vary the visual comparison during play.
+Apply the resulting single uniform factor to source vertices and all bone/socket translations, then rebuild both skeleton detail levels. This is a skeleton-derived physical conversion scale, not a per-character mesh sculpt or a runtime `SkeletonRootScale` trick. Original proportions, topology, UVs, normals and skin weights are retained. Wrist poses and weapon attachments are recalculated; native grip offsets keep native dimensions. The report records original, reference and final skeletal spans, applied factor and residual error. The final skeletal span must match within native precision.
 
 Choose Original source height in the app or `--height original` on the CLI to disable height normalization. `SkeletonRootScale` remains a separate ground-contact setting and does not uniformly scale the character.
 

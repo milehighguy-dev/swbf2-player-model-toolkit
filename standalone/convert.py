@@ -75,12 +75,12 @@ def fit_height(rig,source,profile=None,bone_map=None,mode='stock'):
  built=rig.build(source,profile,bone_map);bind,low,meshes,lowfits,report=built
  if mode=='original':
   report['height']={'mode':'original','uniformScale':1.,'reference':None};return built
- target=rig.stock_height();original=rig.standing_height(meshes,bind);factor=target/original
+ target=rig.skeletal_height(rig.stock);original=rig.skeletal_height(bind);factor=target/original
  if abs(factor-1)>1e-10:
   bind,low,meshes,lowfits,report=rig.build(scaled_source(source,factor),profile,bone_map)
- actual=rig.standing_height(meshes,bind);error=actual-target
+ actual=rig.skeletal_height(bind);error=actual-target
  if abs(error)>1e-5:raise ValueError('Stock height fit did not converge within native precision')
- report['height']={'mode':'stock','uniformScale':factor,'originalStandingHeight':original,'stockStandingHeight':target,'convertedStandingHeight':actual,'heightError':error,'reference':'SDK stormtrooper, stock rifle standing idle frame 0','sourceProportionsPreserved':True}
+ report['height']={'mode':'stock','uniformScale':factor,'measurement':'head joint to mean ankle joint, upright bind Z span','originalSkeletalHeight':original,'stockSkeletalHeight':target,'convertedSkeletalHeight':actual,'heightError':error,'reference':'SDK human_0 infantry skeleton, upright bind; bone_head and left/right bone_foot','sourceProportionsPreserved':True}
  return bind,low,meshes,lowfits,report
 
 

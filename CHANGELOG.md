@@ -1,5 +1,11 @@
 # Changes
 
+## 2.2.1 - 2026-12-10
+
+- Derive stock-height scale from head and ankle joints in the upright infantry bind instead of mesh extrema. Antennas and headwear no longer shrink the body.
+- Report skeletal spans explicitly and test that changing mesh height cannot affect the scale factor.
+- Preserve the single uniform scale and Original source height option across supported games.
+
 ## 2.2.0 - 2026-12-10
 
 - Match stock stormtrooper standing height by default while uniformly preserving source proportions across geometry, full/low skeletons and attachments.

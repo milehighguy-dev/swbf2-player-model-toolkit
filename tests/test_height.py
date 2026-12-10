@@ -26,23 +26,33 @@ class HeightTests(unittest.TestCase):
 
  def fake_rig(self):
   class Fake:
-   def __init__(self):self.calls=[]
-   def build(self,src,*args):self.calls.append(src);return {},{},src.meshes,{},{}
-   def stock_height(self):return 2.
-   def standing_height(self,meshes,rest):return float(np.ptp(meshes[0].positions[:,2]))
+   def __init__(self):self.calls=[];self.stock={'height':2.}
+   def build(self,src,*args):self.calls.append(src);return {'height':src.world['wrist'][0,3]},{},src.meshes,{},{}
+   def skeletal_height(self,rest):return rest['height']
   return Fake()
 
  def test_default_matches_stock_and_original_mode_preserves_size(self):
-  rig=self.fake_rig();result=fit_height(rig,self.source());self.assertEqual(len(rig.calls),2);self.assertEqual(result[4]['height']['uniformScale'],2.);self.assertEqual(result[4]['height']['convertedStandingHeight'],2.)
+  rig=self.fake_rig();result=fit_height(rig,self.source());self.assertEqual(len(rig.calls),2);self.assertEqual(result[4]['height']['uniformScale'],2.);self.assertEqual(result[4]['height']['convertedSkeletalHeight'],2.)
   rig=self.fake_rig();result=fit_height(rig,self.source(),mode='original');self.assertEqual(len(rig.calls),1);self.assertEqual(result[4]['height']['uniformScale'],1.)
   np.testing.assert_array_equal(result[2][0].positions,self.source().meshes[0].positions)
 
- def test_standing_height_uses_head_and_feet_and_ignores_root_lift(self):
-  rig=Rig.__new__(Rig);rest={n:np.eye(4) for n in ('bone_head','bone_r_foot','bone_r_hand')};pose=copy.deepcopy(rest)
-  for m in pose.values():m[2,3]=100.
-  rig.pose=lambda _:pose
-  m=Mesh('body',np.array([[0.,0,2.],[0,0,0],[0,0,20]]),np.eye(3),np.zeros((3,2)),np.array([[0,1,2]]),[{'bone_head':1.},{'bone_r_foot':1.},{'bone_r_hand':1.}],'mat')
-  self.assertAlmostEqual(rig.standing_height([m],rest),2.)
+ def test_skeletal_height_averages_ankles_and_ignores_root_lift(self):
+  rest={n:np.eye(4) for n in ('bone_head','bone_l_foot','bone_r_foot')}
+  rest['bone_head'][2,3]=2.2;rest['bone_l_foot'][2,3]=.1;rest['bone_r_foot'][2,3]=.3
+  self.assertAlmostEqual(Rig.skeletal_height(rest),2.)
+  for m in rest.values():m[2,3]+=100.
+  self.assertAlmostEqual(Rig.skeletal_height(rest),2.)
+
+ def test_antenna_or_mesh_height_cannot_change_scale(self):
+  source=self.source();antenna=copy.deepcopy(source);antenna.meshes[0].positions[2]=[0,0,1000.]
+  a=fit_height(self.fake_rig(),source);b=fit_height(self.fake_rig(),antenna)
+  self.assertEqual(a[4]['height'],b[4]['height'])
+  self.assertEqual(a[0]['height'],b[0]['height'])
+
+ def test_invalid_skeletal_measurement_is_rejected(self):
+  with self.assertRaisesRegex(ValueError,'both ankle'):Rig.skeletal_height({})
+  rest={n:np.eye(4) for n in ('bone_head','bone_l_foot','bone_r_foot')}
+  with self.assertRaisesRegex(ValueError,'Invalid upright'):Rig.skeletal_height(rest)
 
  def test_cli_height_default_and_original_override(self):
   args=['--source','sample.fbx','--sdk','SDK','--output','output']
