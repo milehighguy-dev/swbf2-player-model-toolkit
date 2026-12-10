@@ -1,5 +1,11 @@
 # Changes
 
+## 2.1.1 - 2026-12-10
+
+- Retain authored prefab wrist poses separately from skin binds and check held-weapon wrist twist against the stock grip reference.
+- Transport significant authored grip roll through inverse binds without editing source hand geometry or changing animated weapon attachment matrices.
+- Add swing/twist and animated attachment invariance regressions.
+
 ## 2.1.0 — 2026-12-10
 
 - Fix FBX Model parents being overwritten by skin-cluster connections. Resolve authoritative bind matrices before attachment descendants and preserve duplicate prefab rig names separately.

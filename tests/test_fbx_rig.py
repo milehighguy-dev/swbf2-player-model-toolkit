@@ -7,7 +7,9 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 from PIL import Image
 from standalone.readers import read_fbx,fbx_local
-from standalone.calibration import socket_attachment
+from standalone.calibration import socket_attachment,twist_degrees,roll_hand_preserving_attachment,calibrate_wrist_roll
+from standalone.rig import Rig
+from standalone.msh import Scene,crc
 
 
 def node(name,props=(),children=()):return name,list(props),list(children)
@@ -100,5 +102,34 @@ class SocketTransferTests(unittest.TestCase):
  def test_missing_socket_fails_instead_of_guessing_a_grip(self):
   source=SimpleNamespace(world={},metadata={})
   with self.assertRaisesRegex(ValueError,'missing'):socket_attachment(None,source,{'bone_r_hand':'wrist'},{},{},'r',None)
+
+class WristRollTests(unittest.TestCase):
+ def test_swing_is_separated_from_joint_axis_roll(self):
+  swing=Rotation.from_euler('z',35,degrees=True);roll=Rotation.from_euler('x',-56,degrees=True)
+  self.assertAlmostEqual(twist_degrees((swing*roll).as_matrix()),-56,places=10)
+  self.assertAlmostEqual(twist_degrees(swing.as_matrix()),0,places=10)
+
+ def test_held_prop_is_not_a_firearm_grip_reference(self):
+  hand=np.eye(4);fore=np.eye(4);hp=np.eye(4);stock={};world={};inverse={};poses={}
+  for side,word in [('l','Left'),('r','Right')]:
+   h=f'bone_{side}_hand';f=f'bone_{side}_forearm';stock[h]=hand.copy();stock[f]=fore.copy();stock['hp_weapons' if side=='r' else 'hp_weapons_l']=hp.copy();inverse[h]=word+'_wrstJNT';inverse[f]=word+'_elbwJNT';world[inverse[h]]=hand.copy();world[inverse[f]]=fore.copy()
+   local=np.eye(4);local[:3,:3]=Rotation.from_euler('x',-60,degrees=True).as_matrix();poses[side]={'parent':inverse[f],'localMatrix':local.tolist(),'heldSocketChildren':['cup_prop_pre']}
+  rig=SimpleNamespace(stock=stock,pose=lambda _:stock);source=SimpleNamespace(world=world,metadata={'prefabWristPose':poses});out=copy.deepcopy(stock)
+  report=calibrate_wrist_roll(rig,source,inverse,out)
+  self.assertEqual(report['r']['appliedDegrees'],0);self.assertEqual(report['l']['appliedDegrees'],0)
+  poses['r']['heldSocketChildren']=['rfl_example_pre'];report=calibrate_wrist_roll(rig,source,inverse,out)
+  self.assertAlmostEqual(report['r']['appliedDegrees'],-60,places=10);self.assertEqual(report['l']['appliedDegrees'],0)
+
+ def test_inverse_bind_roll_preserves_absolute_animated_weapon_tracks(self):
+  fore=np.eye(4);fore[:3,3]=[.2,.3,1.2];hand=fore.copy();hand[:3,3]+=[.3,0,0];hp=hand.copy();hp[:3,3]+=[.12,.02,-.03]
+  stock={'bone_r_forearm':fore,'bone_r_hand':hand,'hp_weapons':hp};rig=Rig.__new__(Rig);rig.stock=stock;rig.parents={'bone_r_forearm':None,'bone_r_hand':'bone_r_forearm','hp_weapons':'bone_r_hand'}
+  changed=copy.deepcopy(stock);roll_hand_preserving_attachment(changed,'r',-46.)
+  self.assertAlmostEqual(twist_degrees(np.linalg.inv(hand)@changed['bone_r_hand']),46.,places=10)
+  np.testing.assert_allclose(np.linalg.inv(changed['bone_r_hand'])@changed['hp_weapons'],np.linalg.inv(hand)@hp,atol=1e-12)
+  for angle in (-90,-20,0,35,120):
+   clip=Scene('clip',[]);clip.animation={crc(n):([(0,[.1,.2,.3])],[(0,Rotation.from_euler('xyz',[angle,15,-30],degrees=True).as_quat())]) for n in stock};rig.clip=clip
+   before=rig.pose(stock);after=rig.pose(changed)
+   np.testing.assert_allclose(before['hp_weapons'],after['hp_weapons'],atol=1e-12)
+   np.testing.assert_allclose(before['bone_r_hand'],after['bone_r_hand'],atol=1e-12)
 
 if __name__=='__main__':unittest.main()

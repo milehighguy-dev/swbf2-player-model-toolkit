@@ -225,17 +225,22 @@ def read_fbx(path,**options):
   matrix=a4@np.asarray(val(cluster,'TransformLink')).reshape(4,4).T;bone=bones[0]
   if bone in bind and not np.allclose(bind[bone],matrix,atol=1e-4):raise ValueError('Inconsistent FBX bone bind transforms: '+names[bone])
   bind[bone]=matrix
- world={};active=set()
+ world={};active=set();local_matrices={}
  def local_model(i):
   name=names[i]
   if name in world:return world[name]
   if i in active:raise ValueError('Cyclic FBX hierarchy')
   active.add(i);up=local_model(parent[i]) if parent[i] in models else a4
   props=sub(models[i],'Properties70');props={p[1][0]:p[1][4:] for p in props[2]} if props else {}
-  world[name]=bind[i].copy() if i in bind else up@fbx_local(props)
+  local_matrices[i]=fbx_local(props)
+  world[name]=bind[i].copy() if i in bind else up@local_matrices[i]
   active.remove(i);return world[name]
  for i in models:local_model(i)
  sockets={side:f'{word}_wpnJNT' for side,word in [('l','Left'),('r','Right')] if f'{word}_wpnJNT' in parents}
+ wrist_pose={}
+ for side,word in [('l','Left'),('r','Right')]:
+  wrist=next((i for i in models if names[i]==f'{word}_wrstJNT'),None);socket=next((i for i in models if names[i]==sockets.get(side)),None)
+  if wrist is not None:wrist_pose[side]=dict(localMatrix=local_matrices[wrist].tolist(),parent=parents[names[wrist]],heldSocketChildren=[names[i] for i in children.get(socket,[]) if i in models and parent[i]==socket])
  excluded=[];secondary=[];weapon_triangles={}
  def below_socket(i):
   seen=set()
@@ -312,7 +317,7 @@ def read_fbx(path,**options):
    tris=np.array(kept);used=np.unique(tris);remap=np.full(len(control),-1,int);remap[used]=np.arange(len(used));lod=int(info.get('lodLevel',0) or 0)
    meshes.append(Mesh(f'{name}_{mid}',ps[control[used]],normal[used],uv[used],remap[tris],[weights[int(control[i])] for i in used],key,lod))
  if not meshes:raise ValueError('No skinned GOH character geometry found')
- return Source(meshes,materials,world,parents,dict(game='goh',authoredLODs=sorted({m.lod for m in meshes}),reader='native binary FBX',weaponSockets=sockets,excludedWeaponMeshes=sorted(excluded),bindMatrixCount=len(bind),modelHierarchyPreserved=True,primaryRig=names.get(primary),excludedSecondaryRigMeshes=sorted(secondary),excludedWeaponTriangles=weapon_triangles))
+ return Source(meshes,materials,world,parents,dict(game='goh',authoredLODs=sorted({m.lod for m in meshes}),reader='native binary FBX',weaponSockets=sockets,excludedWeaponMeshes=sorted(excluded),bindMatrixCount=len(bind),modelHierarchyPreserved=True,primaryRig=names.get(primary),prefabWristPose=wrist_pose,excludedSecondaryRigMeshes=sorted(secondary),excludedWeaponTriangles=weapon_triangles))
 
 def load(path,**options):
  ext=Path(path).suffix.lower()

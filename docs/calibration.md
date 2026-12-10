@@ -24,6 +24,12 @@ GOH weapon-prefab child offsets (including a `gun_JNT`) are weapon-specific. The
 
 BF2 uses absolute animated `hp_weapons` tracks. A static `hp_grip_parent` factors the custom bind delta around the inherited stock track; it is native skeleton data, not a runtime function or custom motion clip. The preview pose sampler uses the same factoring.
 
+## Authored wrist roll
+
+A prefab can contain a posed wrist whose axial twist differs from its skin bind. The FBX reader retains that local pose separately from the authoritative bind matrices. Automatic conversion decomposes the wrist rotation into swing and twist about the forearm axis, converts the sided joint convention, and compares a held firearm socket's posed grip against the stock rifle grip reference. A nonzero authored twist that differs by more than five degrees is transported into the hand inverse bind. Unposed wrists, support hands and held props retain the shared convention. Firearm references use GOH prefab role prefixes (`pst_`, `rfl_`, `gat_`) or its `gun_JNT`, rather than actor names.
+
+The hand and attachment binds are adjusted together so their relative matrix stays identical. This changes the hand surface's roll under inherited animation while preserving the weapon's animated matrix. Source vertices, normals and weights are unchanged. The audit report records both rolls, the measured difference and any applied correction; it contains no actor-specific angle table.
+
 ## Feet and low detail
 
 Boot geometry determines where an ankle's sole actually lies. Automatic conversion measures the dominant downward-facing support faces, corrects the ankle/toe inverse binds, and verifies the resulting support tilt in the stock idle. This is deterministic geometric measurement, not a saved per-character angle. Ground height sets separate full/low `SkeletonRootScale` values. The low skeleton has no ankle/hand tracks, so its collapsed limbs retain the full-detail neutral contact through compensated geometry.

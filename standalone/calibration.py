@@ -59,6 +59,49 @@ def socket_attachment(rig,source,inverse,fits,rest,side,native_contact):
   nativeContactToAttachment=contact_to_hp.tolist(),targetWristToAttachment=relative.tolist())
 
 
+def twist_degrees(matrix,axis=(1,0,0)):
+ """Signed swing/twist decomposition about a joint-local bone axis."""
+ axis=normalized(axis);q=Rotation.from_matrix(matrix[:3,:3]).as_quat();projected=np.dot(q[:3],axis)
+ if np.hypot(projected,q[3])<1e-8:raise ValueError('Ambiguous wrist twist: a half-turn swing has no unique roll')
+ return float((np.rad2deg(2*np.arctan2(projected,q[3]))+180)%360-180)
+
+
+def roll_hand_preserving_attachment(rest,side,degrees):
+ """Change inverse-bind roll while preserving animated hp_weapons transforms.
+
+ The attachment's hand-local bind remains identical. Its inherited absolute
+ animation track and static compensation parent therefore produce the same
+ runtime matrix. No source vertex, normal or weight is changed.
+ """
+ hand=f'bone_{side}_hand';hp='hp_weapons' if side=='r' else 'hp_weapons_l';before=rest[hand].copy();relative=np.linalg.inv(before)@rest[hp]
+ correction=np.eye(4);correction[:3,:3]=Rotation.from_euler('x',-degrees,degrees=True).as_matrix()
+ rest[hand]=before@correction;rest[hp]=rest[hand]@relative
+
+
+def calibrate_wrist_roll(rig,source,inverse,rest):
+ native_pose=rig.pose(rig.stock);report={}
+ for side in ('l','r'):
+  hand=f'bone_{side}_hand';fore=f'bone_{side}_forearm';pose=source.metadata.get('prefabWristPose',{}).get(side)
+  detail={'appliedDegrees':0.,'attachmentRuntimePreserved':True};report[side]=detail
+  if not pose or pose['parent']!=inverse[fore]:detail['reason']='No direct source wrist pose';continue
+  axes=np.eye(4);axes[:3,:3]=np.diag([-1.,1.,-1.]) if side=='l' else np.eye(3)
+  source_bind=np.linalg.inv(source.world[inverse[fore]])@source.world[inverse[hand]]
+  delta=np.asarray(pose['localMatrix'])@np.linalg.inv(source_bind);mapped=axes@delta@axes
+  source_roll=twist_degrees(mapped)
+  native_bind=np.linalg.inv(rig.stock[fore])@rig.stock[hand];native_local=np.linalg.inv(native_pose[fore])@native_pose[hand];native_roll=twist_degrees(native_local@np.linalg.inv(native_bind))
+  correction=(source_roll-native_roll+180)%360-180
+  detail.update(sourcePrefabRollDegrees=source_roll,stockRifleGripRollDegrees=native_roll,differenceDegrees=correction,heldSocketChildren=pose['heldSocketChildren'])
+  # A T/A-pose export and an unoccupied hand are not a held-weapon reference.
+  # Retain native support-hand articulation instead of treating its rest as grip.
+  firearms=[n for n in pose['heldSocketChildren'] if n.startswith(('pst_','rfl_','gat_')) or n=='gun_JNT']
+  detail['heldFirearmNodes']=firearms
+  if not firearms:detail['reason']='No held firearm reference; retain native support-hand motion';continue
+  if abs(source_roll)<.5:detail['reason']='Unposed source wrist; retain shared bind convention';continue
+  if abs(correction)<=5.:detail['reason']='Authored grip roll agrees within five degrees';continue
+  roll_hand_preserving_attachment(rest,side,correction);detail.update(appliedDegrees=correction,reason='Transport authored held-weapon wrist twist against native grip pose')
+ return report
+
+
 def calibrate(rig,rest,meshes,source,inverse,fits):
  out=copy.deepcopy(rest);report={'method':'Source bind frames and authored weapon sockets; geometric sole support','hands':{},'feet':{},'characterRules':False,'sourcePalmFitting':False,'sourceWeightEdits':0}
  high=[m for m in meshes if m.lod==0]
@@ -70,6 +113,7 @@ def calibrate(rig,rest,meshes,source,inverse,fits):
   hand=f'bone_{side}_hand';hp='hp_weapons' if side=='r' else 'hp_weapons_l';native,count=palm_center(sm,sw,hand)
   out[hand],out[hp],detail=socket_attachment(rig,source,inverse,fits,out,side,native)
   detail['stockContactSamples']=count;report['hands'][side]=detail
+ report['wristRoll']=calibrate_wrist_roll(rig,source,inverse,out)
  pose=rig.pose(out)
  for side in ('l','r'):
   foot=f'bone_{side}_foot';toe=f'bone_{side}_toe';points=[];triangles=[]
