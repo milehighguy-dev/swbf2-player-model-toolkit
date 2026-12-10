@@ -4,7 +4,7 @@ These readers return plain arrays. They do not load any authoring application.
 GLM/BIN layout references and attributions are in THIRD_PARTY_NOTICES.md.
 """
 from pathlib import Path
-import struct,zlib,re,json
+import struct,zlib,re,json,collections
 import numpy as np
 from scipy.spatial.transform import Rotation
 from .model import Source,Mesh,Material,transform,normal_transform
@@ -163,40 +163,109 @@ def fbx_tree(path):
   nodes.append(n)
  return nodes
 
+def fbx_local(props):
+ """FBX local pivot stack, with extrinsic Euler orders and inverse PostRotation.
+
+ AssetStudio GOH exports bake their joint transforms; pivot fields usually
+ remain zero. Honor them when present rather than silently dropping rotations.
+ """
+ def translation(v):m=np.eye(4);m[:3,3]=v;return m
+ def rotation(key,order='xyz'):
+  angles=dict(zip('xyz',props.get(key,(0,0,0))));m=np.eye(4);m[:3,:3]=Rotation.from_euler(order,[angles[a] for a in order],degrees=True).as_matrix();return m
+ order=int(props.get('RotationOrder',[0])[0])
+ if not 0<=order<6:raise ValueError('Unsupported FBX spherical rotation order')
+ rp=np.array(props.get('RotationPivot',(0,0,0)));sp=np.array(props.get('ScalingPivot',(0,0,0)))
+ scale=np.eye(4);scale[:3,:3]=np.diag(props.get('Lcl Scaling',(1,1,1)))
+ return (translation(props.get('Lcl Translation',(0,0,0)))@translation(props.get('RotationOffset',(0,0,0)))@translation(rp)
+         @rotation('PreRotation')@rotation('Lcl Rotation',['xyz','xzy','yzx','yxz','zxy','zyx'][order])
+         @np.linalg.inv(rotation('PostRotation'))@translation(-rp)@translation(props.get('ScalingOffset',(0,0,0)))
+         @translation(sp)@scale@translation(-sp))
+
+
 def read_fbx(path,**options):
- tree={n[0]:n for n in fbx_tree(path)};objects={n[1][0]:n for n in tree['Objects'][2]};connections=tree['Connections'][2];parent={};children={}
- for _,p,_ in connections:
-  if p[0]=='OO':parent[p[1]]=p[2];children.setdefault(p[2],[]).append(p[1])
+ tree={n[0]:n for n in fbx_tree(path)};objects={n[1][0]:n for n in tree['Objects'][2]};children={};links={}
+ for _,p,_ in tree['Connections'][2]:
+  if p[0]=='OO':
+   links.setdefault(p[1],[]).append(p[2]);children.setdefault(p[2],[]).append(p[1])
  def val(n,key,default=None):return next((c[1][0] for c in n[2] if c[0]==key),default)
  def sub(n,key):return next((c for c in n[2] if c[0]==key),None)
  def label(n):return n[1][1].split('\x00')[0].split('::')[-1]
- models={i:n for i,n in objects.items() if n[0]=='Model'};names={i:label(n) for i,n in models.items()}
- # AssetRipper GOH FBX carries metre-sized values under centimetre metadata.
- # Preserve the values, using the same source-to-BF2 axis frame as the fixtures.
- axis=np.array([[-1.,0,0],[0,0,1],[0,1,0]]);a4=np.eye(4);a4[:3,:3]=axis
- scale=float(options.get('scale',1));a4[:3,:3]*=scale
- world={};parents={names[i]:names.get(parent.get(i)) for i in models}
- def local_model(i,active=()):
+ models={i:n for i,n in objects.items() if n[0]=='Model'}
+ def model_parent(i):
+  candidates=[p for p in links.get(i,[]) if p in models]
+  if len(set(candidates))>1:raise ValueError('FBX model has multiple model parents: '+label(models[i]))
+  return candidates[0] if candidates else None
+ parent={i:model_parent(i) for i in models}
+ from porter.profiles import MAPS
+ def rig_root(i):
+  seen=set()
+  while i in models:
+   if i in seen:raise ValueError('Cyclic FBX hierarchy')
+   seen.add(i)
+   if label(models[i])=='Scaler':return i
+   i=parent[i]
+  return None
+ roots={i:rig_root(i) for i in models};candidates=set(roots.values())-{None}
+ coverage={r:len({label(models[i]) for i in models if roots[i]==r and label(models[i]) in MAPS['goh']}) for r in candidates}
+ primary=max(coverage,key=coverage.get) if coverage else None
+ if primary is not None and list(coverage.values()).count(coverage[primary])>1:raise ValueError('Multiple equally complete GOH character rigs; export one actor at a time')
+ counts=collections.Counter(label(n) for i,n in models.items() if roots[i]==primary)
+ names={i:label(n) if roots[i]==primary and counts[label(n)]==1 else label(n)+'#'+str(i) for i,n in models.items()}
+ # Geometry/material/deformer links are NOT transform parents. A bone may be
+ # connected to several skin clusters as well as to its actual Model parent.
+ owners={i:next((p for p in links.get(i,[]) if p in models),None) for i,n in objects.items() if n[0]=='Geometry'}
+ axis=np.array([[-1.,0,0],[0,0,1],[0,1,0]]);a4=np.eye(4);a4[:3,:3]=axis*float(options.get('scale',1))
+ parents={names[i]:names.get(parent[i]) for i in models};bind={}
+ # Collect authoritative bind matrices BEFORE evaluating non-weighted sockets.
+ # Empty skin clusters also carry useful bind transforms for attachment bones.
+ for cid,cluster in objects.items():
+  if cluster[0]!='Deformer' or len(cluster[1])<3 or cluster[1][2]!='Cluster':continue
+  bones=[i for i in children.get(cid,[]) if i in models]
+  if len(bones)!=1:raise ValueError('FBX skin cluster must reference exactly one bone')
+  matrix=a4@np.asarray(val(cluster,'TransformLink')).reshape(4,4).T;bone=bones[0]
+  if bone in bind and not np.allclose(bind[bone],matrix,atol=1e-4):raise ValueError('Inconsistent FBX bone bind transforms: '+names[bone])
+  bind[bone]=matrix
+ world={};active=set()
+ def local_model(i):
   name=names[i]
   if name in world:return world[name]
   if i in active:raise ValueError('Cyclic FBX hierarchy')
-  props=sub(models[i],'Properties70');props={p[1][0]:p[1][4:] for p in props[2]} if props else {};m=np.eye(4);m[:3,:3]=Rotation.from_euler('xyz',props.get('Lcl Rotation',(0,0,0)),degrees=True).as_matrix()@np.diag(props.get('Lcl Scaling',(1,1,1)));m[:3,3]=props.get('Lcl Translation',(0,0,0))
-  raw=local_model(parent[i],active+(i,)) if parent.get(i) in models else a4;world[name]=raw@m;return world[name]
+  active.add(i);up=local_model(parent[i]) if parent[i] in models else a4
+  props=sub(models[i],'Properties70');props={p[1][0]:p[1][4:] for p in props[2]} if props else {}
+  world[name]=bind[i].copy() if i in bind else up@fbx_local(props)
+  active.remove(i);return world[name]
  for i in models:local_model(i)
+ sockets={side:f'{word}_wpnJNT' for side,word in [('l','Left'),('r','Right')] if f'{word}_wpnJNT' in parents}
+ excluded=[];secondary=[];weapon_triangles={}
+ def below_socket(i):
+  seen=set()
+  while i in models:
+   if i in seen:raise ValueError('Cyclic FBX hierarchy')
+   seen.add(i)
+   if names[i] in sockets.values():return True
+   i=parent[i]
+  return False
  profiles=json.loads(Path(options['material_profiles']).read_text()) if options.get('material_profiles') else {};inv={}
  if options.get('asset_inventory'):inv={r['object']:r for r in json.loads(Path(options['asset_inventory']).read_text())['renderers']}
  root=Path(options.get('texture_root',Path(path).parent));materials={};meshes=[]
  for gid,geo in objects.items():
   if geo[0]!='Geometry' or len(geo[1])<3 or geo[1][2]!='Mesh':continue
-  owner=parent.get(gid);name=names.get(owner,label(geo));info=inv.get(name,{})
-  if 'shadow' in name.lower() or name.lower().startswith('pilf') or info and not(info.get('effectiveActive',True) and info.get('enabled',True)):continue
+  owner=owners.get(gid);name=names.get(owner,label(geo));info=inv.get(label(models[owner]) if owner in models else name,{})
+  if below_socket(owner):excluded.append(name);continue
+  if 'shadow' in name.lower() or info and not(info.get('effectiveActive',True) and info.get('enabled',True)):continue
   skins=[i for i in children.get(gid,[]) if objects.get(i,('',[],[]))[0]=='Deformer'];clusters=[objects[c] for skin in skins for c in children.get(skin,[]) if objects[c][1][2]=='Cluster']
-  if not clusters:continue # Excludes separate weapons and rigid effect meshes.
+  if not clusters:continue # Rigid props/effects are not character skin.
+  weighted=[]
+  for cluster in clusters:
+   if np.any(np.asarray(val(cluster,'Weights',[]))>1e-8):weighted.extend(i for i in children.get(cluster[1][0],[]) if i in models)
+  if weighted and all(below_socket(i) for i in weighted):excluded.append(name);continue
+  if primary is not None and weighted and any(roots[i]!=primary for i in weighted):secondary.append(name);continue
+  weapon_bones={names[i] for i in models if below_socket(i)}
   positions=np.asarray(val(geo,'Vertices')).reshape(-1,3);weights=[{} for _ in positions];geomworld=None
   for cluster in clusters:
    cid=cluster[1][0];bone=next((i for i in children.get(cid,[]) if i in models),None)
    if bone is None:raise ValueError('FBX skin cluster has no bone')
-   joint=names[bone];world[joint]=a4@np.asarray(val(cluster,'TransformLink')).reshape(4,4).T
+   joint=names[bone]
    # FBX cluster Transform is the geometry-to-bone bind transform.
    # Reconstruct the shared geometry frame through TransformLink.
    candidate=world[joint]@np.asarray(val(cluster,'Transform')).reshape(4,4).T
@@ -235,10 +304,15 @@ def read_fbx(path,**options):
      if tex:texname=val(tex,'RelativeFilename',val(tex,'FileName'))
     if not texname:texname=key
     materials[key]=Material(key,texture(root,texname))
-   tris=np.array([t for t,m in zip(tri,trianglemat) if m==mid]);used=np.unique(tris);remap=np.full(len(control),-1,int);remap[used]=np.arange(len(used));lod=int(info.get('lodLevel',0) or 0)
+   candidates=[t for t,m in zip(tri,trianglemat) if m==mid]
+   kept=[t for t in candidates if not any(any(n in weapon_bones and w>1e-8 for n,w in weights[int(control[i])].items()) for i in t)]
+   removed=len(candidates)-len(kept)
+   if removed:weapon_triangles[name]=weapon_triangles.get(name,0)+removed
+   if not kept:continue
+   tris=np.array(kept);used=np.unique(tris);remap=np.full(len(control),-1,int);remap[used]=np.arange(len(used));lod=int(info.get('lodLevel',0) or 0)
    meshes.append(Mesh(f'{name}_{mid}',ps[control[used]],normal[used],uv[used],remap[tris],[weights[int(control[i])] for i in used],key,lod))
  if not meshes:raise ValueError('No skinned GOH character geometry found')
- return Source(meshes,materials,world,parents,dict(game='goh',authoredLODs=sorted({m.lod for m in meshes}),reader='native binary FBX'))
+ return Source(meshes,materials,world,parents,dict(game='goh',authoredLODs=sorted({m.lod for m in meshes}),reader='native binary FBX',weaponSockets=sockets,excludedWeaponMeshes=sorted(excluded),bindMatrixCount=len(bind),modelHierarchyPreserved=True,primaryRig=names.get(primary),excludedSecondaryRigMeshes=sorted(secondary),excludedWeaponTriangles=weapon_triangles))
 
 def load(path,**options):
  ext=Path(path).suffix.lower()

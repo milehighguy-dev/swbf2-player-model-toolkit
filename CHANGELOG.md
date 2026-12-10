@@ -1,6 +1,14 @@
 # Changes
 
-## 2026-12-10
+## 2.1.0 — 2026-12-10
+
+- Fix FBX Model parents being overwritten by skin-cluster connections. Resolve authoritative bind matrices before attachment descendants and preserve duplicate prefab rig names separately.
+- Use one automatic GOH bone/socket path across actors: source wrist frames, authored weapon sockets, shared native grip conventions and measured sole support. Remove filename-based calibration selection and source-palm fitting.
+- Separate actor skin from attached weapons, mixed gun/body surfaces and secondary pet rigs through hierarchy/weights rather than character exceptions.
+- Export automatic GOH complete first-person arms using shared frame conventions and bone-length scaling. Keep old named presets opt-in.
+- Add independent graph, bind, socket, Euler-order and weapon-filtering regression fixtures. No game assets are included.
+
+## Earlier work — 2026-12-10
 
 - Preserve custom weapon grip offsets under stock `hp_weapons` animation by factoring them into a static attachment parent. Match the engine's absolute root/attachment translation rule in previews.
 - Add the reviewed GOH wrist seam, inverse-bind, palm weight and low-detail compensation fixes, plus updated Klatooinian, large-body and Gran calibration data.

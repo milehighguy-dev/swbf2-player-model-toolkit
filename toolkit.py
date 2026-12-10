@@ -16,7 +16,7 @@ def main(argv=None):
  p.add_argument('--gla',type=Path,help='Optional explicit JKA GLA skeleton')
  p.add_argument('--skin',default='default',help='JKA skin name (default: default)')
  p.add_argument('--profile',help='Optional existing skeleton calibration profile')
- p.add_argument('--first-person',default='auto',choices=['auto','none','rodian','gran','weequay','nikto','hondo','quarren','klatooinian'],help='Complete-arm calibration (auto detects known source families)')
+ p.add_argument('--first-person',default='auto',choices=['auto','none','bone','rodian','gran','weequay','nikto','hondo','quarren','klatooinian'],help='Complete-arm calibration (auto uses shared GOH bone frames; named presets are explicit legacy options)')
  p.add_argument('--prefix',default='port',help='Short output filename prefix')
  p.add_argument('--compile',action='store_true',help='Also compile and validate native BF2 resources')
  p.add_argument('--validate',type=Path,help='Validate an existing compiled output')

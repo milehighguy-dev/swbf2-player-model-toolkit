@@ -62,7 +62,7 @@ class Rig:
   return out
 
  def build(self,source,profile=None,bone_map=None):
-  game=source.metadata['game'];profile=profile or game;mp={k:v for k,v in {**MAPS[game],**(bone_map or {})}.items() if k in source.world};inverse={v:k for k,v in mp.items()}
+  game=source.metadata['game'];profile=profile or ('goh_auto' if game=='goh' else game);mp={k:v for k,v in {**MAPS[game],**(bone_map or {})}.items() if k in source.world};inverse={v:k for k,v in mp.items()}
   if 'bone_ribcage' not in inverse and 'bone_b_spine' in inverse:mp[inverse['bone_b_spine']]='bone_ribcage';inverse={v:k for k,v in mp.items()}
   required=set(CORE)-{'bone_b_spine','bone_l_toe','bone_r_toe'};missing=required-set(inverse)
   if missing:raise ValueError('This character needs a bone-map override: '+', '.join(sorted(missing)))
@@ -146,7 +146,7 @@ class Rig:
   calibration=None
   if profile=='goh_auto':
    from .calibration import calibrate
-   bind,calibration=calibrate(self,bind,meshes,source,inverse,fits,PROFILES/'source_hand_frames.json')
+   bind,calibration=calibrate(self,bind,meshes,source,inverse,fits)
   # Low-detail calves have no ankle tracks: retain the high-detail neutral contact.
   hp=self.pose(bind);lp=self.pose(low,True);lowfits={}
   for s in ('l','r'):

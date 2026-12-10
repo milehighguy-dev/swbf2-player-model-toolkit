@@ -85,14 +85,14 @@ def wrist_volume(scene,reference,target,pose,side='l'):
  return dict(changedVertices=changed,maximumDisplacementMeters=float(maximum),distalFingersPreserved=True)
 
 def export(sdk,meshes,bind,materials,name,profile):
- profiles=json.loads((PROFILES/'fpm_anatomical_reference.json').read_text());spec=profiles['characters'][profile];reference=read(Path(sdk)/'assets/sides/all/msh/PC/all_1st_trooper.msh');tw=reference.worlds();by={n.name:n for n in reference.nodes};rootinv=np.linalg.inv(tw['dummyroot']);names=['dummyroot','bone_shoulders','bone_l_forearm','bone_l_wrist','bone_r_forearm','bone_r_wrist','hp_weapons'];nodes=[]
+ profiles=json.loads((PROFILES/'fpm_anatomical_reference.json').read_text());spec={} if profile=='bone' else profiles['characters'][profile];reference=read(Path(sdk)/'assets/sides/all/msh/PC/all_1st_trooper.msh');tw=reference.worlds();by={n.name:n for n in reference.nodes};rootinv=np.linalg.inv(tw['dummyroot']);names=['dummyroot','bone_shoulders','bone_l_forearm','bone_l_wrist','bone_r_forearm','bone_r_wrist','hp_weapons'];nodes=[]
  for n in names:node=copy.deepcopy(by[n]);node.meshes=[];node.hidden=False;node.kind=3 if n.endswith(('_forearm','_wrist')) else 0;nodes.append(node)
  nodes[0].local=np.eye(4);segments=[];report={}
  for side in ('l','r'):
   upper,fore,hand=[f'bone_{side}_{n}' for n in ('upperarm','forearm','hand')];wrist=f'bone_{side}_wrist';a=bind[fore][:3,3];b=bind[hand][:3,3];source_axis=normalized(b-a);length=np.linalg.norm(b-a);target_a=tw[fore][:3,3];target_b=tw[wrist][:3,3];target_axis=normalized(target_b-target_a);basis=spec.get('sides',profiles['default'])[side]['rotation'];sourcehand=bind[hand].copy()
   correction=spec.get('meshBindCorrectionProfile')
   if correction:sourcehand[:3,:3]=sourcehand[:3,:3]@np.array(json.loads((PROFILES/'wrist_bind_profiles.json').read_text())[correction]['sides'][side]['rotation'])
-  rotation=tw[wrist][:3,:3]@Rotation.from_matrix(basis).as_matrix()@sourcehand[:3,:3].T;scale=spec['uniformScale'][side];h=np.eye(4);h[:3,:3]=rotation*scale;h[:3,3]=target_b-h[:3,:3]@b;turn=Rotation.align_vectors([target_axis],[rotation@source_axis])[0].as_matrix();f=np.eye(4);f[:3,:3]=turn@rotation*(np.linalg.norm(target_b-target_a)/length);f[:3,3]=target_a-f[:3,:3]@a;start,end=(.65,.98) if profile=='klatooinian' else (.82,.98);count=0;crossing=0;full_edges=collections.Counter();arm_edges=collections.Counter();axial={}
+  rotation=tw[wrist][:3,:3]@Rotation.from_matrix(basis).as_matrix()@sourcehand[:3,:3].T;scale=np.linalg.norm(target_b-target_a)/length if profile=='bone' else spec['uniformScale'][side];h=np.eye(4);h[:3,:3]=rotation*scale;h[:3,3]=target_b-h[:3,:3]@b;turn=Rotation.align_vectors([target_axis],[rotation@source_axis])[0].as_matrix();f=np.eye(4);f[:3,:3]=turn@rotation*(np.linalg.norm(target_b-target_a)/length);f[:3,3]=target_a-f[:3,:3]@a;start,end=(.65,.98) if profile=='klatooinian' else (.82,.98);count=0;crossing=0;full_edges=collections.Counter();arm_edges=collections.Counter();axial={}
   if np.linalg.det(rotation)<.999:raise ValueError('First-person hand basis is mirrored or scaled')
   for mesh in meshes:
    keys=[tuple(p.round(5)) for p in mesh.positions]

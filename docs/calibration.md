@@ -1,6 +1,44 @@
-# Proportions, feet and weapon attachments
+# Bone-driven GOH conversion
 
-The converter retains source segment lengths. It articulates limbs into a common rest orientation without forcing them to stock human lengths. Skeleton-only banks retain BF2's required roots, effectors and attachment hierarchy. Their motion remains the stock infantry motion.
+Automatic conversion is selected by source format, never by a character or file name. Every GOH humanoid uses the same semantic bone map, signed wrist-axis conventions, socket transport and sole measurement. Output skeletons preserve source limb lengths and inherit stock BF2 motion.
+
+## Source hierarchy and bind poses
+
+FBX Model-to-Model connections define transform parents. Bone-to-Deformer connections define skin references and cannot replace those parents. The reader collects all cluster `TransformLink` matrices before evaluating descendants, so an unweighted weapon socket inherits the correct bind wrist instead of an exported animation pose. Repeated bind matrices must agree. Duplicate object names are kept distinct internally; the most complete humanoid `Scaler` branch supplies the mapped bone names. Secondary rigs, such as a pet, do not overwrite the actor.
+
+The reader supports the FBX local rotation/pivot stack and the six Euler rotation orders. Source FBX exports are expected to have baked, ordinary TRS inheritance, as AssetStudio exports do. FBX animation curves, constraints and arbitrary nonuniform scale-inheritance modes are not imported.
+
+## Hands and weapon sockets
+
+The shared GOH convention maps the right wrist axes directly and turns the left wrist axes 180 degrees about local Y to match BF2's sided hand convention. This is a format-level axis mapping, not an actor calibration. Wrist positions, source skin weights and hand shape are preserved; weights are only mapped and quantized to BF2's three-influence budget.
+
+For each side, let `F` be the anatomical limb-fit transform, `S` the source socket bind transform, and `C` the shared sided-axis mapping. The target contact frame is `F @ S @ C`. The native SDK stormtrooper hand supplies one shared contact-to-`hp_weapons` convention. The attachment is:
+
+```text
+target_hp = fitted_source_socket @ sided_axes @ native_contact_to_hp
+```
+
+The SDK contact is measured in stock hand-local space. No source palm centroid is estimated and no weapon mesh is used to fit a character. A missing socket or an invalid wrist-to-socket chain stops conversion instead of selecting a guessed actor offset. Both source and resulting relative matrices are recorded in `conversion_report.json`.
+
+GOH weapon-prefab child offsets (including a `gun_JNT`) are weapon-specific. They are not copied into the character attachment. Weapon geometry beneath a socket, or geometry weighted entirely to socket descendants, is excluded from the character. A ported weapon still needs its own correctly authored BF2 grip origin.
+
+BF2 uses absolute animated `hp_weapons` tracks. A static `hp_grip_parent` factors the custom bind delta around the inherited stock track; it is native skeleton data, not a runtime function or custom motion clip. The preview pose sampler uses the same factoring.
+
+## Feet and low detail
+
+Boot geometry determines where an ankle's sole actually lies. Automatic conversion measures the dominant downward-facing support faces, corrects the ankle/toe inverse binds, and verifies the resulting support tilt in the stock idle. This is deterministic geometric measurement, not a saved per-character angle. Ground height sets separate full/low `SkeletonRootScale` values. The low skeleton has no ankle/hand tracks, so its collapsed limbs retain the full-detail neutral contact through compensated geometry.
+
+## First-person arms
+
+Automatic GOH arms use source anatomical sides, whole-arm extraction, shared stock-compatible wrist frames and bone-length scaling. There is no character filename lookup, wrist cut, or actor-specific wrist-volume modification in this path. Explicit historical presets remain available to reproduce older output.
+
+## Validation limits
+
+Tests cover independent FBX hierarchy/bind/socket fixtures, connection-order invariance, secondary rigs, weapon exclusion and socket translation/rotation transport. Native compilation separately checks exported geometry, UVs, normals, bind matrices and CPU/GPU weights. These checks establish data consistency; runtime animation and weapon grip still require playtesting.
+
+## Archived explicit calibrations
+
+The following describes the earlier authoring workflow. These presets are compatibility options, not automatic GOH behavior.
 
 ## Profile identity
 

@@ -1,6 +1,6 @@
 # Standalone complete first-person arms
 
-The desktop app now exports complete arms without Blender, plugins or a separate game-data/animation-bank configuration. Under Optional, choose a first-person preset or leave Automatic selected for a known source family. The source SDK supplies both the stock FPM mesh and rifle-idle reference animation.
+The desktop app now exports complete arms without Blender, plugins or a separate game-data/animation-bank configuration. Under Optional, choose a first-person preset or leave Automatic selected for a GOH humanoid. The source SDK supplies both the stock FPM mesh and rifle-idle reference animation.
 
 CLI example:
 
@@ -8,7 +8,7 @@ CLI example:
 python toolkit.py --source "C:/Assets/rodian/model.glm" --sdk "C:/BF2_ModTools" --output "output/rodian" --first-person rodian --compile
 ```
 
-The exporter keeps existing faces across the wrist, retains left/right identity, uses fixed bind-frame rotations, and writes separate `compiled/FPM/` levels. ODF path templates are written under `handoff/`; replace `YOURADDON` with the addon name. Presets are calibrated to particular source bodies. New source families need their own calibration, and runtime poses still need checking in a test map.
+The exporter keeps existing faces across the wrist, retains left/right identity, uses fixed bind-frame rotations, and writes separate `compiled/FPM/` levels. ODF path templates are written under `handoff/`; replace `YOURADDON` with the addon name. Automatic GOH export uses shared stock wrist frames and scales by forearm bone length, without looking up character names or sculpting wrists. Named presets are explicit compatibility options for previously reviewed source bodies. Runtime poses still need checking in a test map.
 
 ## Archived version-1 authoring workflow
 

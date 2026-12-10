@@ -24,7 +24,7 @@ You supply the extracted source model, its textures, and BF2 PC Mod Tools. The M
 | Jedi Academy | `model.glm` | Keep the extracted `models/` hierarchy, requested `.gla` skeleton, default `.skin`, and textures together. |
 | Bounty Hunter | Skinned humanoid `.bin` | Adjacent `textures/` folder, or choose its extracted texture folder under Optional. No animation import plugin or ABIN preparation is needed. |
 
-Select **Texture folder** if the textures are stored separately. For a character from an existing calibrated family, select that family under **Skeleton calibration**. For unknown GOH humanoids, Automatic measures boot support faces, preserves the source wrist frames against the stock hand basis, and aligns the weapon attachment to the hand rather than borrowing another character's offsets. Existing calibrated families keep their measured presets. Unusual skeletons still need an explicit bone map or a separate calibration.
+Select **Texture folder** if textures are stored separately. Automatic GOH conversion uses the source skeleton, bind matrices and authored `Left_wpnJNT` / `Right_wpnJNT` sockets. It does not inspect character filenames or select actor-specific hand, grip or foot corrections. Unusual bone naming requires an explicit bone map. Historical calibrations remain available only when selected explicitly.
 
 ## Output
 
@@ -38,7 +38,9 @@ Select **Texture folder** if the textures are stored separately. For a character
 - Optional compiled model/texture/skeleton files and `compiled/models.lvl`.
 - Validation reports for compiled positions, UVs, normals, bind matrices, CPU/GPU skin weights and BF2's skeleton-size limit.
 
-Automatic first-person export recognizes the Rodian, Gran, Weequay, Nikto, Hondo and Klatooinian families by their source names. You can select a preset explicitly, including Quarren arms on the GOH large-thug body, or choose None. Do not apply an unrelated preset to a new model. The Quarren/Klatooinian supporting-wrist correction uses local SDK mesh and animation references, with no extracted FPM banks or authoring plugins required. See [first-person arms](docs/firstperson.md).
+Automatic GOH first-person export transplants complete arms using shared stock hand frames and bone-length scaling, with no character-name lookup or supporting-wrist sculpting. Named first-person presets remain explicit compatibility options. JKA and Bounty Hunter first-person presets must be selected explicitly. See [first-person arms](docs/firstperson.md).
+
+The FBX reader keeps Model parents separate from skin-cluster links, propagates bind transforms to sockets, selects the most complete humanoid rig when a prefab also contains a pet, and excludes attached or separately skinned weapons. Weapon-specific grip origins belong to the weapon conversion, not character skeleton rules. See [bone and socket conversion](docs/calibration.md).
 
 Character-specific kitbashes, cloth/tentacles, weapons, voices and combat animations are separate work. The previous authoring implementation remains archived as `legacy_blender.py`; it is not loaded or bundled by the standalone app. See the [archived workflow](docs/legacy-blender.md) for those tools.
 

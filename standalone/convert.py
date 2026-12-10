@@ -67,9 +67,7 @@ def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=pr
  if output.exists() and any(output.iterdir()):raise ValueError('Output folder must be empty. Choose a new folder to preserve the previous conversion.')
  output.mkdir(parents=True,exist_ok=True);folder=output/'msh';folder.mkdir(exist_ok=True);(output/'handoff').mkdir(exist_ok=True);(output/'req').mkdir(exist_ok=True)
  log('Reading original model, textures and LODs…');options=auto_options(source,options);src=load(source,**options)
- if not options.get('calibration_profile'):
-  identifier=str(source).lower();game=src.metadata['game']
-  options['calibration_profile']=('goh_klatooinian' if 'klat' in identifier else 'goh_hondo_gl' if 'hondo' in identifier else 'goh_large' if 'thug_large' in identifier else 'goh' if 'nikto' in identifier else 'goh_auto') if game=='goh' else ('jka_gran' if game=='jka' and 'gran' in source.parent.name.lower() else game)
+ if not options.get('calibration_profile'):options['calibration_profile']='goh_auto' if src.metadata['game']=='goh' else src.metadata['game']
  log('Fitting original weights to the BF2 infantry hierarchy…');rig=Rig(sdk);bind,low,meshes,lowfits,report=rig.build(src,options.get('calibration_profile'),options.get('bone_map'))
  high=[m for m in meshes if m.lod==0];levels=sorted({m.lod for m in meshes});selected=max(levels);chosen=[m for m in meshes if m.lod==selected]
  if not high:raise ValueError('Source has no highest-detail geometry')
@@ -101,9 +99,7 @@ SkeletonRootScaleLowRes = {low_scale:.8f}
 // Stock infantry animation inheritance: omit AnimationName.
 '''
  models=[unit,unit+'_low1'];fpm_profile=options.get('first_person_profile','auto')
- if fpm_profile=='auto':
-  identifier=str(source).lower();fpm_profile=next((p for p in ('rodian','gran','weequay','nikto','hondo','klatooinian') if p in identifier),None)
-  if fpm_profile is None and 'klat' in identifier:fpm_profile='klatooinian'
+ if fpm_profile=='auto':fpm_profile='bone' if src.metadata['game']=='goh' else None
  if fpm_profile and fpm_profile!='none':
   from .firstperson import export
   log('Transplanting complete first-person arms using the '+fpm_profile+' calibration…');fpmname=prefix+'_1st_'+key;fp,fp_report=export(sdk,high,bind,mats,fpmname,fpm_profile);check_meshes([m for n in fp.nodes for m in n.meshes],fp.worlds());save(folder/(fpmname+'.msh'),fp);(folder/(fpmname+'.msh.option')).write_text('-nocollision -nogamemodel -righthanded -softskin\n');models.append(fpmname)
@@ -112,7 +108,7 @@ SkeletonRootScaleLowRes = {low_scale:.8f}
  else:report['firstPerson']=dict(exported=False,reason='No matching calibrated preset was selected')
  (output/'handoff'/(key+'.properties')).write_text(properties)
  (output/'req'/(key+'.req')).write_text('ucft\n{\n REQN\n {\n  "model"\n  "'+unit+'"\n  "'+unit+'_low1"\n }\n}\n')
- report.update(sourceGame=src.metadata['game'],source=str(source),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',skeletonRootScale=root_scale,skeletonRootScaleLowRes=low_scale,skeletonBank=bank,installed=False,blenderRequired=False)
+ report.update(sourceGame=src.metadata['game'],sourceMetadata=src.metadata,source=str(source),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',skeletonRootScale=root_scale,skeletonRootScaleLowRes=low_scale,skeletonBank=bank,installed=False,blenderRequired=False)
  write_json(output/'conversion_report.json',report);write_json(output/'source_validation.json',dict(validated=True,highTriangles=highcount,lowTriangles=lowcount,maxInfluences=3,proportionsPreserved=report['maximumBoneLengthErrorMeters']<1e-5))
  write_json(output/'animation_report.json',dict(banks=banks,clips=[],customMotionClips=0))
  write_json(output/'handoff/manifest.json',dict(units=[dict(key=key,models=models)],sourceFiles=sorted(p.name for p in folder.iterdir()),installed=False))
