@@ -14,7 +14,8 @@ S=CFG.output;rs=list(resources(unpack((S/'compiled/models.lvl').read_bytes())));
 for tag,b in rs:
  if tag==b'skel':
   f=dict(fields(b));name=f[b'INFO'].split(b'\0')[0].decode();names[name]=f[b'NAME'].rstrip(b'\0').decode().split('\0')
-for modelname in [CFG.prefix+'_inf_'+k+suffix for k in [i['key'] for i in CFG.roster()] for suffix in ['', '_low1']]:
+from exported_models import names as exported_models
+for modelname in exported_models(CFG):
  with (S/'msh'/f'{modelname}.msh').open('rb') as f:source=read_scene(f)
  vertices=[];sourcew=[]
  for m in source.models:

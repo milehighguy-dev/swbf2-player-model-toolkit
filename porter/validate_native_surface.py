@@ -10,7 +10,8 @@ from io_scene_swbf_msh.msh_scene_read import read_scene
 from ucfb import fields,resources,unpack
 from native_geometry import bone_frames,surface_at
 O=CFG.output;W=Path(__file__).parent;rs=list(resources(unpack((O/'compiled/models.lvl').read_bytes())));report={}
-for name in [CFG.prefix+'_inf_'+k+suffix for k in [i['key'] for i in CFG.roster()] for suffix in ['', '_low1']]:
+from exported_models import names as exported_models
+for name in exported_models(CFG):
  with (O/'msh'/f'{name}.msh').open('rb') as f:s=read_scene(f)
  old=[(p,g.texcoords[i],g.normals[i]) for m in s.models if m.model_type.name=='SKIN' and not m.hidden for g in m.geometry for i,p in enumerate(g.positions)]
  kd=KDTree(len(old))

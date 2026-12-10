@@ -11,7 +11,8 @@ from ucfb import fields,resources,unpack
 from native_geometry import bone_frames,surface_at
 rs=list(resources(unpack((O/'compiled/models.lvl').read_bytes())));report={}
 def point(p,u):return tuple(round(x,5) for x in (*p,*u))
-for name in [CFG.prefix+'_inf_'+i['key']+suffix for i in CFG.roster() for suffix in ['', '_low1']]:
+from exported_models import names as exported_models
+for name in exported_models(CFG):
  with (O/'msh'/(name+'.msh')).open('rb') as f:s=read_scene(f)
  expected=collections.Counter();actual=collections.Counter(); oriented=collections.Counter(); orientations=collections.Counter(); refs=collections.defaultdict(set)
  for m in s.models:

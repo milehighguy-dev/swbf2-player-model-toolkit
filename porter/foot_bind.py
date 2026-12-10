@@ -32,7 +32,7 @@ def correct(rest,game,profile=None):
    q=rest[n].to_quaternion().to_matrix().to_4x4()@pose[n].to_quaternion().to_matrix().to_4x4().inverted()@rotation.inverted()@pose[n].to_quaternion().to_matrix().to_4x4();q.translation=rest[n].translation;out[n]=q
  return out
 
-def low_fit(high,low,game):
+def low_fit(high,low,game,profile=None):
  """Align the generated calf-bound LOD boots with the full-detail foot pose.
 
  humanlz has no ankle tracks. This adjusts only its generated boot bind pose,
@@ -52,4 +52,9 @@ def low_fit(high,low,game):
   calf=f'bone_{side}_calf';inv=(lp[calf]@low[calf].inverted()).inverted()
   for part in ['foot','toe']:
    n=f'bone_{side}_{part}';out[n]=inv@hp[n]@high[n].inverted()
+ from wrist_bind import PROFILES as WRIST_PROFILES
+ if profile in WRIST_PROFILES:
+  for side in ['l','r']:
+   fore=f'bone_{side}_forearm';hand=f'bone_{side}_hand'
+   out[hand]=(lp[fore]@low[fore].inverted()).inverted()@hp[hand]@high[hand].inverted()
  return out

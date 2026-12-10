@@ -48,16 +48,20 @@ def low_bind(high):
   else:m.translation=high[n].translation
   out[n]=m
  return out
-def stock_pose(clip,frame,rest,root_scale=None):
- """Review untouched stock rotations on the custom bind; never exports a clip."""
+def stock_pose(clip,frame,rest,root_scale=None,attachment_offsets=True):
+ """Match Zephyr's absolute root/hp tracks and static other translations."""
+ from weapon_attachment_parent import wrap,ordered
+ parents=dict(PARENTS)
+ if attachment_offsets:rest,parents=wrap(rest,parents,STOCK)
  world={}
- for n in NODES:
-  m=local(rest,n)
+ for n in ordered(parents):
+  m=local(rest,n,parents)
   rows=clip.animation.bone_frames.get(to_crc(n))
   if rows and n in BY:
    ts,qs=rows;ref=BY[n].transform
-   rotation=cq(sample(qs,frame,ref.rotation,True));position=m.translation+cv(sample(ts,frame,ref.translation)-ref.translation)
+   rotation=cq(sample(qs,frame,ref.rotation,True));position=m.translation.copy()
+   if n in ['bone_root','hp_weapons']:position=cv(sample(ts,frame,ref.translation))
    if n=='bone_root' and root_scale is not None:position=cv(sample(ts,frame,ref.translation))*root_scale
    m=rotation.to_matrix().to_4x4();m.translation=position
-  p=PARENTS[n];world[n]=(world[p] if p else Matrix.Identity(4))@m
+  p=parents[n];world[n]=(world[p] if p else Matrix.Identity(4))@m
  return world

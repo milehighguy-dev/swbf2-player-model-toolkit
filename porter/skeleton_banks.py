@@ -5,7 +5,8 @@ from mathutils import Matrix
 W=Path(__file__).resolve().parent;R=W.parent;sys.path[:0]=[str(R),str(W)]
 from settings import current
 CFG=current();CFG.add_dependencies()
-from stock_compat import NODES,CORE,PARENTS,LOWNODES,LOWPARENTS,unserial,local
+from stock_compat import NODES,CORE,PARENTS,LOWNODES,LOWPARENTS,unserial,local,STOCK,LOWSTOCK
+from weapon_attachment_parent import wrap,ordered
 from io_scene_swbf_msh.msh_model import *
 from io_scene_swbf_msh.msh_scene import Scene
 from io_scene_swbf_msh.msh_scene_save import save_scene
@@ -18,7 +19,7 @@ for key in active:
  p=O/'skeletons'/(key+'.json')
  profile=json.loads(p.read_text())
  for low in [False,True]:
-  bank=profile['lowBank' if low else 'bank'];rest=unserial(profile['lowWorld' if low else 'world']);nodes=LOWNODES if low else NODES;parents=LOWPARENTS if low else PARENTS;folder=O/'skeleton_banks'/bank;folder.mkdir(parents=True,exist_ok=True)
+  bank=profile['lowBank' if low else 'bank'];rest=unserial(profile['lowWorld' if low else 'world']);parents=LOWPARENTS if low else PARENTS;rest,parents=wrap(rest,parents,LOWSTOCK if low else STOCK);nodes=ordered(parents);folder=O/'skeleton_banks'/bank;folder.mkdir(parents=True,exist_ok=True)
   models=[Model(name='DummyRoot')];inject_dummy_data(models[0]);animation=Animation(framerate=30,end_index=1)
   animation.bone_frames[to_crc('DummyRoot')]=([TranslationFrame(i,cv(Matrix.Identity(4).translation)) for i in range(2)],[RotationFrame(i,cq(Matrix.Identity(4).to_quaternion())) for i in range(2)])
   for n in nodes:

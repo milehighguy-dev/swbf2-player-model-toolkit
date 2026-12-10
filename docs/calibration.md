@@ -20,6 +20,10 @@ The native `humanlz` skeleton has no ankle tracks. The low-detail exporter compe
 
 `porter/grip_bind.py` records hand-local offsets applied to the skeleton's `hp_weapons` attachment. The actual weapon's `hp_active` must also be authored around its grip. Its `hp_fire` controls the muzzle and cannot repair a grip offset. Offsets are starting values for measured source families; there is no universal correction for every hand or weapon.
 
+Stock infantry animation applies absolute translation tracks to `hp_weapons`; a changed bind translation alone is overwritten. `weapon_attachment_parent.py` factors the custom bind delta into `hp_grip_parent`, retaining the stock local attachment frame beneath it. This adds one static attachment node to each skeleton bank; deforming bone count and custom motion clip count do not increase. The preview sampler uses the same absolute root/weapon translation rule, rather than adding an incorrect bind delta.
+
+`wrist_bind.py` handles the calibrated `goh_large` and `goh_klatooinian` families. It measures the source wrist seam from the hand/forearm weight boundary, corrects the hand inverse-bind basis, and cleans blended palm weights while retaining the short wrist transition. Source hand vertex positions are not sculpted. The low-skeleton hand-to-forearm compensation is applied to both source LODs and generated lowrez geometry. These presets are anatomical calibration data, not universal GOH defaults.
+
 ## LOD and shadows
 
 Small head, eye, face and tooth surfaces are retained. Other non-GOH surfaces receive a conservative decimation pass; monolithic GOH surfaces remain intact to avoid destroying facial details. This automated output is a starting LOD and may require asset-specific optimisation.

@@ -14,6 +14,9 @@ This packages the reusable model-conversion portion of a working mod pipeline. I
 - Source-proportioned full/low skeleton banks, including the stock root/effector hierarchy.
 - Foot-bind corrections and measured `SkeletonRootScale` values for ground contact.
 - Hand-relative weapon attachment corrections on the shared skeleton, rather than moving the gun muzzle.
+- A static grip parent that preserves custom offsets when stock `hp_weapons` translation tracks play.
+- Measured wrist pivot/inverse-bind corrections for calibrated GOH families, with local palm-weight cleanup.
+- Optional complete-arm first-person exports on the stock BF2 FPM rig, without cutting the hands off at the wrists.
 - Preserved source winding, UVs and transported corner normals; GOH shader-mask vertex colours are omitted from BF2 diffuse lighting.
 - Generated closed, skinned shadow proxies.
 - Rig-property fragments for an existing infantry ODF, plus a resource-only native build.
@@ -78,6 +81,12 @@ Do not add `AnimationName` merely because the skeleton is custom. The generated 
 Models can share a `skeleton_profile` only when their fitted bind matrices agree. Different proportions need a different profile and `skeleton_bank`. The converter stops on an incompatible shared bind rather than silently distorting the next model.
 
 `calibration_profile` selects an existing measured foot/attachment preset: `goh`, `goh_large`, `goh_hondo_gl`, `jka`, or `swbh`. These are starting points measured on particular source families, not proof that every character's boots or hands are correct. See [calibration](docs/calibration.md) before using the output as a finished port.
+
+Additional measured presets include `goh_klatooinian` and `jka_gran`. Wrist corrections apply only to named calibrated families; they do not reshape an unrelated character's hands.
+
+## First-person arms
+
+After a reviewed third-person conversion, the optional `firstperson` command transplants complete arms and hands to the stock first-person rig. It uses explicit left/right bind-basis calibration, preserves wrist-crossing faces, and does not fit a hand to a weapon. The native build then writes separate `compiled/FPM/<prefix>_1st_<key>.lvl` files. Supply your own stock reference resources and configure each supported source family as described in [first-person export](docs/firstperson.md).
 
 ## Low-detail models
 

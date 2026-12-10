@@ -1,4 +1,4 @@
-"""Command line: doctor, convert, compile and validate locally owned player models."""
+"""Convert, export complete first-person arms, compile and validate local models."""
 import argparse,os,subprocess,sys,json
 from pathlib import Path
 from settings import Settings,CONFIG_ENV,ROOT
@@ -36,16 +36,20 @@ def blender_stage(settings,stage):
 
 def main(argv=None):
  parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--config',required=True,type=Path)
- parser.add_argument('command',choices=['doctor','convert','compile','validate']);args=parser.parse_args(argv);settings=Settings(args.config)
+ parser.add_argument('command',choices=['doctor','convert','firstperson','compile','validate']);args=parser.parse_args(argv);settings=Settings(args.config)
  if args.command=='doctor':return doctor(settings)
  if args.command=='convert':
   if doctor(settings):return 1
   for name in ['convert','skeleton_banks','skeleton_templates','measure_ground','handoff','validate_sources']:blender_stage(settings,name)
+ elif args.command=='firstperson':
+  for name in ['firstperson','validate_firstperson','handoff']:blender_stage(settings,name)
  elif args.command=='compile':
+  if (settings.output/'firstperson_manifest.json').exists():blender_stage(settings,'validate_firstperson')
   from native_build import compile_models
   compile_models(settings);blender_stage(settings,'validate_native')
  elif args.command=='validate':
   blender_stage(settings,'validate_sources')
+  if (settings.output/'firstperson_manifest.json').exists():blender_stage(settings,'validate_firstperson')
   if (settings.output/'native_build.json').exists():blender_stage(settings,'validate_native')
  return 0
 

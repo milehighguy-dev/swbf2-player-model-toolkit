@@ -28,6 +28,18 @@ class Settings:
   self.dependencies={k:resolve_path(v,self.base) for k,v in self.data.get('dependencies',{}).items() if v}
   self.swbh_data=resolve_path(self.data['swbh_data'],self.base) if self.data.get('swbh_data') else None
 
+ def fpm_reference(self,require_animation=False):
+  spec=self.data.get('fpm_reference',{})
+  required=['game_data']+(['animation_zaf','animation_zaa'] if require_animation else [])
+  for key in required:
+   if not spec.get(key):raise ValueError('First-person export requires fpm_reference.'+key+'; see docs/firstperson.md')
+  paths={k:resolve_path(v,self.base) for k,v in spec.items() if k in ['game_data','animation_zaf','animation_zaa'] and v}
+  if not (paths['game_data']/'data/_LVL_PC/FPM/all/alltroop.lvl').is_file():raise ValueError('fpm_reference.game_data must contain the stock FPM/all/alltroop.lvl')
+  if require_animation:
+   for key in ['animation_zaf','animation_zaa']:
+    if not paths[key].is_file():raise ValueError('Missing first-person reference '+key)
+  return paths
+
  def add_dependencies(self):
   for key,path in self.dependencies.items():
    # Each setting identifies the actual package directory or the SWBH repo.
@@ -43,6 +55,9 @@ class Settings:
    for field in ['key','name','game']:
     if not item.get(field):raise ValueError('Roster row missing '+field)
    if item['game'] not in GAMES:raise ValueError('Supported games: goh, jka, swbh')
+   if item.get('first_person_profile'):
+    presets=json.loads((ROOT/'porter/fpm_anatomical_reference.json').read_text())['characters']
+    if item['first_person_profile'] not in presets:raise ValueError('Unknown first_person_profile; calibrate it in porter/fpm_anatomical_reference.json')
    if not re.fullmatch(r'[a-z][a-z0-9_]{0,39}',item['key']):raise ValueError('Invalid model key: '+str(item['key']))
    if re.search(r'_(?:lod|low)\d+$',item['key']):raise ValueError('Model key ends with a reserved native LOD suffix: '+item['key'])
    if item['key'] in seen:raise ValueError('Duplicate model key: '+item['key'])

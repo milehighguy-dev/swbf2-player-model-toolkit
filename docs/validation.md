@@ -35,6 +35,11 @@ An optional asset-free Blender integration check also verifies evaluated import 
 
 ```powershell
 blender -b --factory-startup --python-exit-code 1 --python tools/smoke_blender_adapter.py
+blender -b --factory-startup --python-exit-code 1 --python tools/smoke_attachment_math.py
 ```
 
 The unit tests exercise configuration path resolution and rejection of ambiguous inputs, unsupported games, unsafe names, duplicate keys and conflicting skeleton banks, plus deterministic source LOD selection, fallback, exclusions, explicit mesh lists, metadata classification, native skin-buffer layouts, UCFB alignment, repeated tags and malformed containers. The release audit reads only tracked files and rejects game-asset file types, local input/output folders, personal absolute paths and common credential patterns. These checks run in GitHub Actions without Blender or any game files.
+
+The updated local checks also cover GOH large-body and Klatooinian wrist calibrations and the separate JKA Gran profile. Complete-arm exports were checked on six accepted pirate third-person sources; four reproduced their MSH byte-for-byte, while Gran and Rodian retained identical triangles, UVs and named weights with position differences below 0.000001 metres. Freshly converted calibrated fixtures, including their optional FPM models, passed native CPU/GPU weights, seam, surface, triangle and bind audits. All fixtures remain local and ignored.
+
+Asset-free tests reject mirrored calibration matrices, nonpositive hand scales, unknown first-person presets and missing stock references. The Blender math check verifies static grip offsets survive several absolute attachment animation transforms and that palm cleanup stays inside the intended arm/hand transition. These checks do not replace runtime inspection of new proportions or weapon grips.

@@ -36,5 +36,15 @@ class SettingsTests(unittest.TestCase):
  def test_native_lod_suffix_is_reserved_for_generated_models(self):
   for key in ['pirate_lod1','pirate_low1']:
    with self.subTest(key=key),self.assertRaisesRegex(ValueError,'reserved'):self.config([self.row(key=key)]).roster()
+ def test_unknown_firstperson_family_is_rejected(self):
+  with self.assertRaisesRegex(ValueError,'first_person_profile'):self.config([self.row(first_person_profile='guess')]).roster()
+ def test_firstperson_requires_local_stock_reference(self):
+  cfg=self.config([self.row(first_person_profile='rodian')])
+  with self.assertRaisesRegex(ValueError,'game_data'):cfg.fpm_reference()
+ def test_firstperson_paths_are_config_relative_and_animation_is_optional(self):
+  native=self.root/'game/data/_LVL_PC/FPM/all/alltroop.lvl';native.parent.mkdir(parents=True);native.write_bytes(b'fixture')
+  cfg=self.config([self.row()],fpm_reference={'game_data':'game'})
+  self.assertEqual(cfg.fpm_reference()['game_data'],self.root/'game')
+  with self.assertRaisesRegex(ValueError,'animation_zaf'):cfg.fpm_reference(require_animation=True)
 
 if __name__=='__main__':unittest.main()

@@ -122,6 +122,9 @@ for item in roster:
   while n and n not in mp:n=parents.get(n)
   return mp[n] if n else 'bone_root'
  fallback={n:remap(n) for n in sw if n not in mp}
+ calibration=item.get('calibration_profile',profile_key(item))
+ from wrist_bind import source_pivots
+ sw,source['wristPivotRepair']=source_pivots(parts,sw,inverse,calibration)
  scale=1.0;tw,anatomy,anatomy_report=anatomical_bind(sw,inverse,item['game'])
  rigprofile=profile_key(item);rigbank=bank_for(item)
  from grip_bind import correct as correct_grip,OFFSETS as GRIP_OFFSETS
@@ -136,6 +139,9 @@ for item in roster:
  # skeleton's inverse bind; do not counter-rotate any mesh vertices.
  from foot_bind import correct as correct_foot_bind,CORRECTIONS,PROFILE_SUPPORT
  tw=correct_foot_bind(tw,item['game'],calibration)
+ from wrist_bind import correct as correct_wrist_bind,PROFILES as WRIST_PROFILES
+ tw=correct_wrist_bind(tw,calibration)
+ if calibration in WRIST_PROFILES:anatomy_report['wristBindCorrection']=WRIST_PROFILES[calibration]
  anatomy_report['footBindCorrectionDegrees']=None if calibration in PROFILE_SUPPORT else CORRECTIONS[item['game']]
  anatomy_report['footSupportPlanes']=PROFILE_SUPPORT.get(calibration,{}).get('support')
  anatomy_report['footBindCorrectionMode']='Measured full support plane (pitch and roll) for this skeleton profile'
@@ -167,6 +173,8 @@ for item in roster:
   ob.data.normals_split_custom_set([(normal_transforms[lp.vertex_index]@source_normals[lp.index]).normalized() for lp in ob.data.loops])
   assert [tuple(p.vertices) for p in ob.data.polygons]==source_faces,(key,ob.name,'Source winding changed')
   stats.append({'mesh':ob.name,'detail':'high' if ob in parts else 'source_lod','vertices':len(ob.data.vertices),'triangles':sum(len(p.vertices)-2 for p in ob.data.polygons)})
+ from wrist_bind import clean_parts
+ source['palmWeightRepair']=clean_parts(list(dict.fromkeys(parts+source_low)),tw,calibration)
  mats,matmap=textures(list(dict.fromkeys(parts+source_low)),unit);segs=[]
  for ob in parts:segs+=segments([ob],matmap,ob.get('UV_flip',item['game']=='swbh'),omit_colors=item['game']=='goh')
  nodes=[Model(name='DummyRoot'),Model(name=unit,parent='DummyRoot',model_type=ModelType.SKIN,bone_map=core.copy(),geometry=segs)]
@@ -176,7 +184,7 @@ for item in roster:
  save(G/(unit+'.msh'),sc);(G/(unit+'.msh.option')).write_text('-lodgroup soldier -righthanded -softskin -softskinshadow -nocollision\n')
  low=[]
  from foot_bind import low_fit
- lowfootfit=low_fit(tw,lowworld,item['game'])
+ lowfootfit=low_fit(tw,lowworld,item['game'],calibration)
  for ob in source_low or parts:
   cp=ob.copy();cp.data=ob.data.copy();bpy.context.scene.collection.objects.link(cp);bpy.context.view_layer.objects.active=cp
   # Retain small facial/eye surfaces and monolithic GOH faces intact.

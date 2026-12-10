@@ -38,5 +38,14 @@ def compile_models(settings):
  if not compiled:raise RuntimeError('No native resources were produced')
  payload=b''.join(chunk(tag,b) for path in compiled for tag,b in resources(unpack(path.read_bytes())))
  bundle=chunk(b'ucfb',payload);(native/'models.lvl').write_bytes(bundle)
+ # Separate FPM levels let the native FirstPerson path select one arm rig.
+ for unit in handoff['units']:
+  name=settings.prefix+'_1st_'+unit['key']
+  if name not in unit['models']:continue
+  # Texture names are recorded by the source exporter, not guessed by filename.
+  fp=json.loads((out/'firstperson_manifest.json').read_text())['characters'][unit['key']]
+  selected=[build/(name+'.model')]+[build/(Path(t).stem+'.texture') for t in fp['textures']]
+  fp_payload=b''.join(chunk(tag,b) for path in selected for tag,b in resources(unpack(path.read_bytes())))
+  folder=native/'FPM';folder.mkdir(exist_ok=True);(folder/(name+'.lvl')).write_bytes(chunk(b'ucfb',fp_payload))
  (out/'native_build.json').write_text(json.dumps(dict(validatedBuild=True,stage=str(stage),models=len(list(build.glob('*.model'))),textures=len(list(build.glob('*.texture'))),skeletonBanks=bankreport['banks'],customMotionClips=0,bundleSHA256=hashlib.sha256(bundle).hexdigest(),installed=False),indent=2))
  print('Compiled resource bundle:',native/'models.lvl')
