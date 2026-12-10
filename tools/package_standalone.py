@@ -3,11 +3,13 @@ from pathlib import Path
 import hashlib,importlib.metadata,json,shutil,sys,zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+from standalone import __version__
 
 def package():
  exe=ROOT/'dist/SWBF2PlayerToolkit.exe'
  if not exe.is_file():raise SystemExit('Build the executable first.')
- destination=ROOT/'dist/SWBF2PlayerToolkit-2.0.0-Windows-x64.zip'
+ destination=ROOT/f'dist/SWBF2PlayerToolkit-{__version__}-Windows-x64.zip'
  notices={}
  for package in ('numpy','scipy','Pillow','pyinstaller'):
   distribution=importlib.metadata.distribution(package)
@@ -21,7 +23,7 @@ def package():
  with zipfile.ZipFile(destination,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
   for name,path in sorted(entries.items()):archive.write(path,name)
  digest=hashlib.sha256(destination.read_bytes()).hexdigest();destination.with_suffix('.zip.sha256').write_text(digest+'  '+destination.name+'\n')
- (ROOT/'dist/package_manifest.json').write_text(json.dumps(dict(version='2.0.0',files=sorted(entries),zipSHA256=digest,gameAssetsIncluded=False,blenderIncluded=False),indent=2))
+ (ROOT/'dist/package_manifest.json').write_text(json.dumps(dict(version=__version__,files=sorted(entries),zipSHA256=digest,gameAssetsIncluded=False,blenderIncluded=False),indent=2))
  print(destination);print('Bytes:',destination.stat().st_size);print('SHA256:',digest)
  return destination
 

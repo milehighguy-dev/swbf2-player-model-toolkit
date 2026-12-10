@@ -2,6 +2,7 @@
 import tempfile
 from pathlib import Path
 import numpy as np
+from . import __version__
 from .model import Material,Mesh,quantize
 from .msh import Node,Scene,save,read,crc
 
@@ -13,4 +14,4 @@ def run():
   assert check.nodes[2].meshes[0].weights==m.weights
   assert len(check.animation)==1
   assert crc('BONE_ROOT')==crc('bone_root')
-  return dict(passed=True,version='2.0.0',runtime='standalone',blender=False,plugins=False)
+  return dict(passed=True,version=__version__,runtime='standalone',blender=False,plugins=False)

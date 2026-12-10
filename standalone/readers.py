@@ -214,7 +214,10 @@ def read_fbx(path,**options):
    values=np.asarray(val(layer,values)).reshape(-1,width);mapping=val(layer,'MappingInformationType');ref=val(layer,'ReferenceInformationType');idx=np.arange(len(control)) if mapping=='ByPolygonVertex' else control if mapping in ('ByVertice','ByVertex') else np.zeros(len(control),int)
    if ref=='IndexToDirect':idx=np.asarray(val(layer,indexkey),int)[idx]
    return values[idx]
-  normal=normal_transform(attribute(sub(geo,'LayerElementNormal'),'Normals','NormalsIndex',3,(0,0,1)),geomworld);uv=attribute(sub(geo,'LayerElementUV'),'UV','UVIndex',2,(0,0));uv[:,1]=1-uv[:,1]
+  normal=normal_transform(attribute(sub(geo,'LayerElementNormal'),'Normals','NormalsIndex',3,(0,0,1)),geomworld)
+  # FBX UVs already use the authoring convention expected by MSH. The native
+  # BF2 compiler handles the Direct3D V conversion; flipping here reverses it.
+  uv=attribute(sub(geo,'LayerElementUV'),'UV','UVIndex',2,(0,0))
   matids=[i for i in children.get(owner,[]) if objects[i][0]=='Material'];matnodes=[objects[i] for i in matids]
   ml=sub(geo,'LayerElementMaterial');mi=np.asarray(val(ml,'Materials',[0]),int) if ml else np.array([0]);facemat=[];face=0
   for i,index in enumerate(indices):

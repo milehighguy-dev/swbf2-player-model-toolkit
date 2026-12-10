@@ -2,7 +2,7 @@
 import argparse,json,sys
 from pathlib import Path
 
-VERSION='2.0.0'
+from standalone import __version__ as VERSION
 
 def main(argv=None):
  p=argparse.ArgumentParser(description=__doc__)
