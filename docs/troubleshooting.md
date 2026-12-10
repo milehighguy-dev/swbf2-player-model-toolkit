@@ -31,3 +31,11 @@ The exported textures use BF2 materials. Unity mask/matcap channels, JKA shader 
 ## Integration
 
 The generated `models.lvl` is a resource bundle. Load it before the side/unit that refers to its geometry and skeleton banks, or integrate the resources through your side's usual munging setup. Add the generated rig properties to a complete infantry ODF with working weapons and sounds. The toolkit deliberately does not replace your mission, localization or installed addon.
+
+## Custom skeleton falls back to stock despite matching bind data
+
+Check the fresh game log for `missing animation bank` and `missing lowres animation bank`. BF2 resolves `SkeletonName` and `SkeletonLowRes` while reading the unit class. Packing a valid custom `zaf_` bank after the referring `entc` class is too late: the unit can retain the stock skeleton. That can sink a source-proportioned head into its collar even when mesh and bank bind matrices agree exactly.
+
+Put the full/low skeleton resources before every referring unit class. When editing an existing UCFB side, `porter.native_dependencies.order_skeleton_dependencies` moves only forward-referenced banks and preserves every resource payload and duplicate. `audit_skeleton_dependencies(rows, require_local=[...])` verifies ordering and required local banks. References supplied by other previously loaded sides are reported separately as external, not assumed missing. Recreate the unit after loading the repaired side; restart the game for a clean comparison.
+
+The standalone CLI can audit a packed side with `--audit-level SIDE.lvl`; use repeated `--require-bank NAME` arguments for custom banks that must be inside that file. The exporter remains resource-only and cannot guarantee that an external integrator loads its bundle before the unit.

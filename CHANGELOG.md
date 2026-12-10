@@ -1,5 +1,11 @@
 # Changes
 
+## 2.2.2 - 2026-12-10
+
+- Add a packed-side skeleton dependency audit and stable ordering helper. A custom skeleton must load before the unit class that refers to it, or BF2 can retain the stock rig.
+- Add `--audit-level` and repeatable `--require-bank` CLI options and document the missing-bank symptom.
+- Test forward references, already-valid ordering, externally supplied banks, animation parent suffixes and duplicate payload preservation.
+
 ## 2.2.1 - 2026-12-10
 
 - Derive stock-height scale from head and ankle joints in the upright infantry bind instead of mesh extrema. Antennas and headwear no longer shrink the body.

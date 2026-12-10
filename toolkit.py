@@ -21,11 +21,19 @@ def main(argv=None):
  p.add_argument('--prefix',default='port',help='Short output filename prefix')
  p.add_argument('--compile',action='store_true',help='Also compile and validate native BF2 resources')
  p.add_argument('--validate',type=Path,help='Validate an existing compiled output')
+ p.add_argument('--audit-level',type=Path,help='Check local custom skeleton banks load before their unit classes in a packed side')
+ p.add_argument('--require-bank',action='append',default=[],help='For --audit-level, require this local skeleton bank (repeatable)')
  p.add_argument('--self-test',action='store_true',help=argparse.SUPPRESS)
  args=p.parse_args(argv)
  if args.self_test:
   from standalone.selftest import run
   print(json.dumps(run()));return 0
+ if args.audit_level:
+  from porter.ucfb import resources,unpack
+  from porter.native_dependencies import audit_skeleton_dependencies
+  try:result=audit_skeleton_dependencies(list(resources(unpack(args.audit_level.read_bytes()))),args.require_bank)
+  except (ValueError,OSError) as exc:print('Level audit failed: '+str(exc),file=sys.stderr);return 1
+  print(json.dumps(result,indent=2));return 0
  if args.validate:
   from standalone.validate import validate
   print(json.dumps(validate(args.validate),indent=2));return 0
