@@ -15,7 +15,7 @@ def compile_models(settings):
  def run(tool,args,label,cwd=stage):
   binary=settings.bin/(tool+'.exe')
   if not binary.is_file():raise FileNotFoundError(binary)
-  try:p=subprocess.run([str(binary),*map(str,args)],cwd=cwd,env=env,capture_output=True)
+  try:p=subprocess.run([str(binary),*map(str,args)],cwd=cwd,env=env,capture_output=True,creationflags=0x08000000 if os.name=='nt' else 0)
   except OSError as exc:raise RuntimeError(f'{tool} could not start: {exc}. See docs/troubleshooting.md; no SDK binaries are bundled.') from exc
   log=logs/(label+'.log');log.write_bytes(p.stdout+p.stderr)
   if p.returncode:raise RuntimeError(f'{tool} failed with exit {p.returncode}: {log}')

@@ -1,0 +1,32 @@
+name: Portable Windows app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-build.txt
+      - run: python -m unittest discover -s tests -v
+      - run: python tools/audit_release.py
+      - run: python tools/build_standalone.py
+      - name: Check packaged runtime
+        shell: python
+        run: |
+          import subprocess
+          subprocess.run(['dist/SWBF2PlayerToolkit.exe', '--self-test'], check=True)
+      - run: python tools/package_standalone.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SWBF2PlayerToolkit-Windows-x64
+          path: |
+            dist/SWBF2PlayerToolkit-*-Windows-x64.zip
+            dist/*.sha256
+          if-no-files-found: error

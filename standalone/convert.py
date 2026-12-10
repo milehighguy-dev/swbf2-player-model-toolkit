@@ -1,0 +1,126 @@
+"""Complete source-to-native conversion, with no authoring-app dependency."""
+from pathlib import Path
+from types import SimpleNamespace
+import copy,hashlib,json,re
+import numpy as np
+from PIL import Image
+from scipy.spatial import ConvexHull,QhullError
+from .readers import load
+from .model import Mesh,Material,normalized
+from .rig import Rig
+from .msh import save,read,Node
+
+def write_json(path,value):Path(path).write_text(json.dumps(value,indent=2,default=lambda v:v.item() if isinstance(v,np.generic) else v.tolist()),encoding='utf-8')
+
+def split_segments(meshes,limit=30000):
+ out=[]
+ for mesh in meshes:
+  if len(mesh.positions)<limit:out.append(mesh);continue
+  # Source corners are retained, including UV and normal seams.
+  for start in range(0,len(mesh.triangles),limit//3):
+   tris=mesh.triangles[start:start+limit//3];used=np.unique(tris);mapping=np.full(len(mesh.positions),-1,int);mapping[used]=np.arange(len(used));m=copy.copy(mesh);m.name+=f'_{start}';m.positions=mesh.positions[used];m.normals=mesh.normals[used];m.uv=mesh.uv[used];m.triangles=mapping[tris];m.weights=[mesh.weights[i] for i in used];out.append(m)
+ return out
+
+def shadow(meshes,material):
+ regions={};out=[]
+ for mesh in meshes:
+  for p,row in zip(mesh.positions,mesh.weights):regions.setdefault(max(row,key=row.get),[]).append(p)
+ for bone,points in sorted(regions.items()):
+  points=np.unique(np.round(points,5),axis=0)
+  if len(points)<4:continue
+  try:hull=ConvexHull(points)
+  except QhullError:continue
+  triangles=hull.simplices.copy()
+  for i,tri in enumerate(triangles):
+   a,b,c=points[tri]
+   if np.dot(np.cross(b-a,c-a),hull.equations[i,:3])<0:triangles[i]=tri[::-1]
+  used=np.unique(triangles);mapping=np.full(len(points),-1,int);mapping[used]=np.arange(len(used));p=points[used];normal=normalized(p-p.mean(0))
+  out.append(Mesh('shadow_'+bone,p,normal,np.zeros((len(p),2)),mapping[triangles],[{bone:1.} for _ in p],material))
+ return out
+
+def check_meshes(meshes,nodes):
+ count=0
+ for m in meshes:
+  for a in (m.positions,m.normals,m.uv):
+   if not np.isfinite(a).all():raise ValueError('Non-finite vertex attribute: '+m.name)
+  if len(m.positions)!=len(m.weights) or np.any(m.triangles<0) or np.any(m.triangles>=len(m.positions)):raise ValueError('Invalid geometry indices: '+m.name)
+  if np.max(np.abs(np.linalg.norm(m.normals,axis=1)-1))>1e-3:raise ValueError('Invalid source normals: '+m.name)
+  for row in m.weights:
+   if not 0<len(row)<=3 or abs(sum(row.values())-1)>1e-6 or any(n not in nodes or w<=0 or abs(w*255-round(w*255))>1e-5 for n,w in row.items()):raise ValueError('Invalid quantized skin weight: '+m.name)
+  count+=len(m.triangles)
+ return count
+
+def auto_options(path,options):
+ """Adjacent extraction metadata is optional; ordinary users need no JSON."""
+ options=dict(options);path=Path(path)
+ if path.suffix.lower()=='.fbx':
+  for parent in list(path.parents)[:5]:
+   for name,key in [('material_profiles.json','material_profiles'),('asset_inventory.json','asset_inventory')]:
+    if key not in options and (parent/name).is_file():options[key]=str(parent/name)
+   if 'texture_root' not in options and (parent/'textures').is_dir():options['texture_root']=str(parent/'textures')
+ return options
+
+def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=print,**options):
+ source=Path(source);sdk=Path(sdk);output=Path(output);key=key or source.parent.name if source.stem.lower() in ('model','mesh') else key or source.stem
+ key=re.sub('[^a-z0-9_]+','_',key.lower()).strip('_')[:32]
+ if not key or not re.fullmatch('[a-z][a-z0-9_]{0,15}',prefix):raise ValueError('Use a short name beginning with a letter')
+ if output.exists() and any(output.iterdir()):raise ValueError('Output folder must be empty. Choose a new folder to preserve the previous conversion.')
+ output.mkdir(parents=True,exist_ok=True);folder=output/'msh';folder.mkdir(exist_ok=True);(output/'handoff').mkdir(exist_ok=True);(output/'req').mkdir(exist_ok=True)
+ log('Reading original model, textures and LODs…');options=auto_options(source,options);src=load(source,**options)
+ if not options.get('calibration_profile'):
+  identifier=str(source).lower();game=src.metadata['game']
+  options['calibration_profile']=('goh_klatooinian' if 'klat' in identifier else 'goh_hondo_gl' if 'hondo' in identifier else 'goh_large' if 'thug_large' in identifier else 'goh') if game=='goh' else ('jka_gran' if game=='jka' and 'gran' in source.parent.name.lower() else game)
+ log('Fitting original weights to the BF2 infantry hierarchy…');rig=Rig(sdk);bind,low,meshes,lowfits,report=rig.build(src,options.get('calibration_profile'),options.get('bone_map'))
+ high=[m for m in meshes if m.lod==0];levels=sorted({m.lod for m in meshes});selected=max(levels);chosen=[m for m in meshes if m.lod==selected]
+ if not high:raise ValueError('Source has no highest-detail geometry')
+ lowmeshes=rig.low_meshes(chosen,lowfits);high=split_segments(high);lowmeshes=split_segments(lowmeshes);mats={};remap={}
+ log('Preparing BF2 textures and closed shadow geometry…')
+ for i,(name,material) in enumerate(src.materials.items()):
+  with Image.open(material.texture) as image:
+   image=image.convert('RGBA');digest=hashlib.sha256(image.tobytes()).hexdigest()[:12];filename=prefix+'_tex_'+digest+'.tga';image.save(folder/filename);size=image.size
+  (folder/(filename+'.option')).write_text('-maps 6'+(' -format a8r8g8b8' if min(size)<4 else '')+'\n');new=prefix+'_mat_'+str(i);flags=material.flags|(8 if any(word in name.lower() for word in ('hair','cape','feather')) else 0);mats[new]=Material(new,Path(filename),flags);remap[name]=new
+ for mesh in high+lowmeshes:mesh.material=remap[mesh.material]
+ highcount=check_meshes(high,bind);lowcount=check_meshes(lowmeshes,low);unit=prefix+'_inf_'+key
+ for lowres,rest,parts,name in ((False,bind,high,unit),(True,low,lowmeshes,unit+'_low1')):
+  scene=rig.scene(name,rest,parts,mats,lowres);scene.nodes.append(Node('sv_'+name,'DummyRoot',np.eye(4),1,shadow(parts,next(iter(mats))),True));path=folder/(name+'.msh');save(path,scene)
+  (folder/(name+'.msh.option')).write_text('-lodgroup soldier -righthanded -softskin -softskinshadow -nocollision\n')
+  check=read(path);check_meshes([m for n in check.nodes for m in n.meshes],rest)
+  for a,b in zip(parts,[m for n in check.nodes if n.name==name for m in n.meshes]):
+   if not np.array_equal(a.triangles,b.triangles) or not np.allclose(a.uv,b.uv,atol=1e-6) or not np.allclose(a.positions,b.positions,atol=1e-6):raise ValueError('MSH round-trip geometry mismatch')
+ log('Measuring foot contact under stock idle animations…');root_scale=rig.ground(high,bind);low_scale=rig.ground(lowmeshes,low,True);bank='p'+hashlib.sha256((unit+source.suffix).encode()).hexdigest()[:4]
+ banks=[]
+ for lowres,rest,name in ((False,bind,bank),(True,low,bank+'lz')):
+  save(output/'skeleton_banks'/name/'basepose.msh',rig.scene(name,rest,[],{},lowres,True),animation=True);banks.append(name)
+ properties=f'''// Add these to the existing infantry ODF [Properties] section.
+GeometryName = "{unit}"
+GeometryLowRes = "{unit}_low1"
+SkeletonName = "{bank}"
+SkeletonLowRes = "{bank}lz"
+SkeletonRootScale = {root_scale:.8f}
+SkeletonRootScaleLowRes = {low_scale:.8f}
+// Stock infantry animation inheritance: omit AnimationName.
+'''
+ models=[unit,unit+'_low1'];fpm_profile=options.get('first_person_profile','auto')
+ if fpm_profile=='auto':
+  identifier=str(source).lower();fpm_profile=next((p for p in ('rodian','gran','weequay','nikto','hondo','klatooinian') if p in identifier),None)
+  if fpm_profile is None and 'klat' in identifier:fpm_profile='klatooinian'
+ if fpm_profile and fpm_profile!='none':
+  from .firstperson import export
+  log('Transplanting complete first-person arms using the '+fpm_profile+' calibration…');fpmname=prefix+'_1st_'+key;fp,fp_report=export(sdk,high,bind,mats,fpmname,fpm_profile);check_meshes([m for n in fp.nodes for m in n.meshes],fp.worlds());save(folder/(fpmname+'.msh'),fp);(folder/(fpmname+'.msh.option')).write_text('-nocollision -nogamemodel -righthanded -softskin\n');models.append(fpmname)
+  write_json(output/'firstperson_manifest.json',dict(validated=True,characters={key:dict(model=fpmname,profile=fpm_profile,textures=sorted(str(m.texture) for m in fp.materials.values()),arms=fp_report)}));report['firstPerson']=dict(model=fpmname,profile=fpm_profile,arms=fp_report)
+  (output/'handoff'/(key+'.firstperson.properties')).write_text('// Replace YOURADDON, then add this to the unit ODF.\nFirstPerson = "..\\..\\..\\addon\\YOURADDON\\data\\_LVL_PC\\FPM\\'+fpmname+';'+fpmname+'"\n')
+ else:report['firstPerson']=dict(exported=False,reason='No matching calibrated preset was selected')
+ (output/'handoff'/(key+'.properties')).write_text(properties)
+ (output/'req'/(key+'.req')).write_text('ucft\n{\n REQN\n {\n  "model"\n  "'+unit+'"\n  "'+unit+'_low1"\n }\n}\n')
+ report.update(sourceGame=src.metadata['game'],source=str(source),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',skeletonRootScale=root_scale,skeletonRootScaleLowRes=low_scale,skeletonBank=bank,installed=False,blenderRequired=False)
+ write_json(output/'conversion_report.json',report);write_json(output/'source_validation.json',dict(validated=True,highTriangles=highcount,lowTriangles=lowcount,maxInfluences=3,proportionsPreserved=report['maximumBoneLengthErrorMeters']<1e-5))
+ write_json(output/'animation_report.json',dict(banks=banks,clips=[],customMotionClips=0))
+ write_json(output/'handoff/manifest.json',dict(units=[dict(key=key,models=models)],sourceFiles=sorted(p.name for p in folder.iterdir()),installed=False))
+ if compile_native:
+  log('Compiling native BF2 model, texture and skeleton resources…')
+  from native_build import compile_models
+  compile_models(SimpleNamespace(output=output,bin=sdk/'ToolsFL/Bin',prefix=prefix))
+  log('Checking compiled positions, normals, UVs, CPU/GPU weights and bind matrices…')
+  from .validate import validate
+  validate(output)
+ log('Finished. Output: '+str(output));return report

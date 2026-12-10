@@ -1,0 +1,27 @@
+"""Package only the executable, public documentation and runtime licences."""
+from pathlib import Path
+import hashlib,importlib.metadata,json,shutil,sys,zipfile
+
+ROOT=Path(__file__).resolve().parents[1]
+
+def package():
+ exe=ROOT/'dist/SWBF2PlayerToolkit.exe'
+ if not exe.is_file():raise SystemExit('Build the executable first.')
+ destination=ROOT/'dist/SWBF2PlayerToolkit-2.0.0-Windows-x64.zip'
+ notices={}
+ for package in ('numpy','scipy','Pillow','pyinstaller'):
+  distribution=importlib.metadata.distribution(package)
+  for file in distribution.files or []:
+   if any(word in file.name.lower() for word in ('license','copying','notice')) and Path(distribution.locate_file(file)).is_file():notices['third_party_licenses/'+package+'/'+str(file).replace('\\','/')]=Path(distribution.locate_file(file))
+ runtime=Path(sys.base_prefix)
+ for file in [runtime/'LICENSE.txt',runtime/'tcl/tcl8.6/license.terms',runtime/'tcl/tk8.6/license.terms']:
+  if file.is_file():notices['third_party_licenses/python/'+file.parent.name+'_'+file.name]=file
+ entries={'SWBF2PlayerToolkit.exe':exe,'README.md':ROOT/'README.md','LICENSE':ROOT/'LICENSE','THIRD_PARTY_NOTICES.md':ROOT/'THIRD_PARTY_NOTICES.md',**notices}
+ with zipfile.ZipFile(destination,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
+  for name,path in sorted(entries.items()):archive.write(path,name)
+ digest=hashlib.sha256(destination.read_bytes()).hexdigest();destination.with_suffix('.zip.sha256').write_text(digest+'  '+destination.name+'\n')
+ (ROOT/'dist/package_manifest.json').write_text(json.dumps(dict(version='2.0.0',files=sorted(entries),zipSHA256=digest,gameAssetsIncluded=False,blenderIncluded=False),indent=2))
+ print(destination);print('Bytes:',destination.stat().st_size);print('SHA256:',digest)
+ return destination
+
+if __name__=='__main__':package()

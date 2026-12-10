@@ -2,7 +2,7 @@
 
 The toolkit is original conversion and validation code extracted from the author's mod pipeline, licensed under GPL-3.0-or-later. Its raw JKA compatibility adaptation operates on the external importer's method and retains the upstream authors' attribution here.
 
-External dependencies are not vendored:
+The standalone application uses native binary readers and a direct MSH writer. It does not import or bundle Blender or any of the authoring plugins below. Their format implementations were references for the documented layouts and retain attribution here. The archived version-1 workflow still uses them externally.
 
 | Component | Authors / source | Role |
 | --- | --- | --- |
@@ -13,3 +13,9 @@ External dependencies are not vendored:
 | Battlefront II PC Mod Tools | Pandemic / LucasArts | Local reference skeletons, stock animation sources and native compilers |
 
 No SDK binaries, stock skeleton/animation files, source-game assets, textures or sound recordings are included. Generated or extracted game content is outside this source-code licence. Obtain any rights or permissions needed for assets you use or redistribute; this repository does not grant them.
+
+## Bundled standalone runtime
+
+Portable Windows builds bundle CPython (Python Software Foundation licence), NumPy and SciPy (BSD licences, plus their included numerical-library notices), Pillow (MIT-CMU/HPND and included notices), Tcl/Tk (Tcl/Tk licences), and the PyInstaller bootloader (GPL with its distribution exception). The portable ZIP includes the corresponding available licence texts under `third_party_licenses/`. These are internal runtime libraries, not user-installed plugins.
+
+The FBX reader is implemented directly with Python's `struct` and `zlib`. No FBX SDK, ufbx package, Blender FBX importer, or other FBX runtime is bundled.
