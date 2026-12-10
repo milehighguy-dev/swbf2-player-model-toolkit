@@ -69,7 +69,7 @@ def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=pr
  log('Reading original model, textures and LODs…');options=auto_options(source,options);src=load(source,**options)
  if not options.get('calibration_profile'):
   identifier=str(source).lower();game=src.metadata['game']
-  options['calibration_profile']=('goh_klatooinian' if 'klat' in identifier else 'goh_hondo_gl' if 'hondo' in identifier else 'goh_large' if 'thug_large' in identifier else 'goh') if game=='goh' else ('jka_gran' if game=='jka' and 'gran' in source.parent.name.lower() else game)
+  options['calibration_profile']=('goh_klatooinian' if 'klat' in identifier else 'goh_hondo_gl' if 'hondo' in identifier else 'goh_large' if 'thug_large' in identifier else 'goh' if 'nikto' in identifier else 'goh_auto') if game=='goh' else ('jka_gran' if game=='jka' and 'gran' in source.parent.name.lower() else game)
  log('Fitting original weights to the BF2 infantry hierarchy…');rig=Rig(sdk);bind,low,meshes,lowfits,report=rig.build(src,options.get('calibration_profile'),options.get('bone_map'))
  high=[m for m in meshes if m.lod==0];levels=sorted({m.lod for m in meshes});selected=max(levels);chosen=[m for m in meshes if m.lod==selected]
  if not high:raise ValueError('Source has no highest-detail geometry')

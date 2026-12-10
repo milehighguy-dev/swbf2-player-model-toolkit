@@ -24,7 +24,7 @@ You supply the extracted source model, its textures, and BF2 PC Mod Tools. The M
 | Jedi Academy | `model.glm` | Keep the extracted `models/` hierarchy, requested `.gla` skeleton, default `.skin`, and textures together. |
 | Bounty Hunter | Skinned humanoid `.bin` | Adjacent `textures/` folder, or choose its extracted texture folder under Optional. No animation import plugin or ABIN preparation is needed. |
 
-Select **Texture folder** if the textures are stored separately. For a character from an existing calibrated family, select that family under **Skeleton calibration**. Automatic uses the source game's baseline; unusual skeletons still need an explicit bone map or a separate calibration.
+Select **Texture folder** if the textures are stored separately. For a character from an existing calibrated family, select that family under **Skeleton calibration**. For unknown GOH humanoids, Automatic measures boot support faces, preserves the source wrist frames against the stock hand basis, and aligns the weapon attachment to the hand rather than borrowing another character's offsets. Existing calibrated families keep their measured presets. Unusual skeletons still need an explicit bone map or a separate calibration.
 
 ## Output
 

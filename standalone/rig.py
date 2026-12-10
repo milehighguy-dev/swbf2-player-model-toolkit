@@ -44,8 +44,8 @@ class Rig:
   for s in ('l','r'):self.lowmap.update({f'bone_{s}_clavicle':f'bone_{s}_upperarm',f'bone_{s}_hand':f'bone_{s}_forearm',f'bone_{s}_foot':f'bone_{s}_calf',f'bone_{s}_toe':f'bone_{s}_calf'})
   self.clip=read(root/'human_0/human_rifle_stand_idle_emote_full.msh');self.lowclip=read(root/'humanlz/humanlz_rifle_stand_idle_emote.msh')
 
- def pose(self,rest,low=False,root_scale=1.):
-  parents=self.lowparents if low else self.parents;stock=self.lowstock if low else self.stock;clip=self.lowclip if low else self.clip
+ def pose(self,rest,low=False,root_scale=1.,clip=None):
+  parents=self.lowparents if low else self.parents;stock=self.lowstock if low else self.stock;clip=clip or (self.lowclip if low else self.clip)
   if not low:rest,parents=wrap(rest,parents,stock)
   out={}
   for n in ordered(parents):
@@ -120,7 +120,7 @@ class Rig:
   low['hp_weapons']=rest['hp_weapons'].copy()
   # Correct inverse binds; original mesh triangles and hand shapes remain intact.
   pose=self.pose(rest);support=json.loads((PROFILES/'foot_support_profiles.json').read_text());bind=copy.deepcopy(rest)
-  for s in ('l','r'):
+  for s in (() if profile=='goh_auto' else ('l','r')):
    foot=f'bone_{s}_foot';toe=f'bone_{s}_toe';forward=pose[toe][:3,3]-pose[foot][:3,3];forward[2]=0;forward=normalized(forward);axis=normalized(np.cross(forward,(0,0,1)))
    if profile in support or game=='jka':
     v=support[profile]['support'][s]['normal'] if profile in support else ((-.119739,.897229,.424953) if s=='l' else (-.117043,.896309,-.427590));normal=normalized(forward*v[0]+np.array((0,0,1))*v[1]+axis*v[2]);r=Rotation.align_vectors([[0,0,1]],[normal])[0].as_matrix()
@@ -143,13 +143,17 @@ class Rig:
       if w>=.01 and combined>=.95 and u>=.9:t=np.clip((u-.9)/.1,0,1);t=t*t*(3-2*t);v=1. if w>=.5 else max(w,t);mapped={hand:v,fore:1-v}
     weights.append(quantize(mapped))
    out.positions=np.array(p);out.normals=np.array(norm);out.weights=weights;meshes.append(out)
+  calibration=None
+  if profile=='goh_auto':
+   from .calibration import calibrate
+   bind,calibration=calibrate(self,bind,meshes,source,inverse,fits,PROFILES/'source_hand_frames.json')
   # Low-detail calves have no ankle tracks: retain the high-detail neutral contact.
   hp=self.pose(bind);lp=self.pose(low,True);lowfits={}
   for s in ('l','r'):
-   for part in ('foot','toe')+ (('hand',) if profile in wrists else ()):
+   for part in ('foot','toe')+ (('hand',) if profile in wrists or profile=='goh_auto' else ()):
     n=f'bone_{s}_{part}';parent=f'bone_{s}_'+('forearm' if part=='hand' else 'calf');lowfits[n]=np.linalg.inv(lp[parent]@np.linalg.inv(low[parent]))@hp[n]@np.linalg.inv(bind[n])
   maximum=max(abs(np.linalg.norm(anatomy[c]-anatomy[p])-np.linalg.norm(rest[c][:3,3]-rest[p][:3,3])) for p,c in CHILD.items() if p in anatomy and c in anatomy)
-  return bind,low,meshes,lowfits,dict(game=game,calibration=profile,maximumBoneLengthErrorMeters=maximum,mapping=mp,stockMotion=True)
+  return bind,low,meshes,lowfits,dict(game=game,calibration=profile,automaticCalibration=calibration,maximumBoneLengthErrorMeters=maximum,mapping=mp,stockMotion=True)
 
  def low_meshes(self,meshes,fits):
   out=[]
