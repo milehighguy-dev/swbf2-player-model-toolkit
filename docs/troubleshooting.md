@@ -39,3 +39,7 @@ Check the fresh game log for `missing animation bank` and `missing lowres animat
 Put the full/low skeleton resources before every referring unit class. When editing an existing UCFB side, `porter.native_dependencies.order_skeleton_dependencies` moves only forward-referenced banks and preserves every resource payload and duplicate. `audit_skeleton_dependencies(rows, require_local=[...])` verifies ordering and required local banks. References supplied by other previously loaded sides are reported separately as external, not assumed missing. Recreate the unit after loading the repaired side; restart the game for a clean comparison.
 
 The standalone CLI can audit a packed side with `--audit-level SIDE.lvl`; use repeated `--require-bank NAME` arguments for custom banks that must be inside that file. The exporter remains resource-only and cannot guarantee that an external integrator loads its bundle before the unit.
+
+## An old scale override remains after replacing an export
+
+New exports bake size and ground contact into their native models/skeletons. Remove earlier `SkeletonRootScale`, `SkeletonRootScaleLowRes` and `GeometryScale` entries from the unit ODF. The generated handoff properties deliberately omit them. Do not apply the earlier root multiplier on top of baked contact. A static ground parent preserves native animation-root motion, rather than rescaling that motion in the ODF.

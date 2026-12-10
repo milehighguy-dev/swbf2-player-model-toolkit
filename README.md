@@ -1,4 +1,4 @@
-# SWBF2 Player Model Toolkit — standalone
+# SWBF2 Player Model Toolkit â€” standalone
 
 Convert humanoid characters from **Galaxy of Heroes**, **Jedi Academy**, and **Bounty Hunter** into **Battlefront II (2005), PC** player models.
 
@@ -12,7 +12,7 @@ Portable ZIPs are available from the artifacts on the latest successful [Windows
 2. Browse to the character's original **FBX**, **GLM**, or **BIN** file.
 3. Select your **BF2_ModTools** folder and an output location, then click **Convert character**.
 
-**Character height defaults to Stock BF2 height.** The converter compares head-to-ankle joint height against the SDK infantry skeleton to derive one uniform scale, keeping source proportions. Antennas, hats and other mesh extremities do not affect it. Choose **Original source height** under Optional to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
+**Character height defaults to Stock BF2 height.** The converter compares the body in a shared stock standing pose using a surface-area head landmark, so thin antennas and isolated tips do not determine size. It applies one uniform scale to the mesh and skeleton, preserving source proportions. Choose **Original source height** under Optional to retain source size. Ground contact is baked into a static native skeleton parent. Exported ODF properties need neither `SkeletonRootScale` nor `GeometryScale`; stock root motion stays at its native scale.
 
 The app remembers the Mod Tools and output folders. It creates a fresh subfolder for each conversion and never installs into your game. Leave the compilation checkbox enabled for a checked native resource bundle, or disable it to export editable MSH sources only.
 

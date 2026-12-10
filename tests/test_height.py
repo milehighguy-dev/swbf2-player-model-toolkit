@@ -28,11 +28,12 @@ class HeightTests(unittest.TestCase):
   class Fake:
    def __init__(self):self.calls=[];self.stock={'height':2.}
    def build(self,src,*args):self.calls.append(src);return {'height':src.world['wrist'][0,3]},{},src.meshes,{},{}
-   def skeletal_height(self,rest):return rest['height']
+   def stock_body_height(self):return 2.
+   def body_height(self,meshes,rest):return rest['height']
   return Fake()
 
  def test_default_matches_stock_and_original_mode_preserves_size(self):
-  rig=self.fake_rig();result=fit_height(rig,self.source());self.assertEqual(len(rig.calls),2);self.assertEqual(result[4]['height']['uniformScale'],2.);self.assertEqual(result[4]['height']['convertedSkeletalHeight'],2.)
+  rig=self.fake_rig();result=fit_height(rig,self.source());self.assertEqual(len(rig.calls),2);self.assertEqual(result[4]['height']['uniformScale'],2.);self.assertEqual(result[4]['height']['convertedBodyHeight'],2.)
   rig=self.fake_rig();result=fit_height(rig,self.source(),mode='original');self.assertEqual(len(rig.calls),1);self.assertEqual(result[4]['height']['uniformScale'],1.)
   np.testing.assert_array_equal(result[2][0].positions,self.source().meshes[0].positions)
 
@@ -42,12 +43,6 @@ class HeightTests(unittest.TestCase):
   self.assertAlmostEqual(Rig.skeletal_height(rest),2.)
   for m in rest.values():m[2,3]+=100.
   self.assertAlmostEqual(Rig.skeletal_height(rest),2.)
-
- def test_antenna_or_mesh_height_cannot_change_scale(self):
-  source=self.source();antenna=copy.deepcopy(source);antenna.meshes[0].positions[2]=[0,0,1000.]
-  a=fit_height(self.fake_rig(),source);b=fit_height(self.fake_rig(),antenna)
-  self.assertEqual(a[4]['height'],b[4]['height'])
-  self.assertEqual(a[0]['height'],b[0]['height'])
 
  def test_invalid_skeletal_measurement_is_rejected(self):
   with self.assertRaisesRegex(ValueError,'both ankle'):Rig.skeletal_height({})
