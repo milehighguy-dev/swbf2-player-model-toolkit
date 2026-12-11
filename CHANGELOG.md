@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased
+
+- Add a prepared-MSH ground-contact helper for migrating existing customized characters without reimporting their geometry. Preserve mesh, material and opaque cloth/collision payloads, original bind worlds and named skin weights while inserting the static ground parent. Animation banks and runtime classes must be rebuilt together by the calling integration.
+- Add an asset-free regression for hierarchy/envelope remapping, unchanged geometry and cloth, preserved binds and double-bake rejection.
+
 ## 2.4.0 - 2026-12-11
 
 - Add standalone KOTOR I/II PC binary MDL/MDX import. Read node hierarchy, skin palettes/weights, rigid surfaces, normals and UVs without Blender, mathutils or plugins. Preserve duplicate source mesh names using their node identities.
