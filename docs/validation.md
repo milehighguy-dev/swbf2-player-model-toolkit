@@ -1,5 +1,7 @@
 # Validation
 
+Standalone material checks are described in [material conversion](materials.md). They verify MSH material round trips, source shader metadata, separate opacity/gloss/emission masks, normal encodings, six-face cubemaps and final native shader flags/texture dependencies. Local native probes and four-game portable-app conversions complement the asset-free test suite; Three.js previews approximate lighting and do not establish exact runtime shader appearance.
+
 ## Local checks with owned game data
 
 `convert` validates source winding while fitting, exports a maximum of three normalised influences per vertex, and writes `source_validation.json`. This verifies names, required bones, finite positions, texture dependencies, valid triangle indices and basepose-only banks.

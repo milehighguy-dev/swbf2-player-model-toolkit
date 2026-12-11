@@ -1,5 +1,7 @@
 # Preparing source inputs
 
+The standalone app's current input workflow is documented in the [README](../README.md#source-files) and [material conversion guide](materials.md). The reviewed Blender workflow below is retained for legacy authoring.
+
 ## Reviewed Blender scenes: all three games
 
 Use a `.blend` containing the source armature, original vertex groups, original mesh winding, UVs and image-based materials. Keep wanted highest-detail meshes visible for rendering. Hide lower LODs for presentation, but retain their rig modifiers and LOD metadata so the converter can select them. Disable unwanted variants and props. Do not apply a posed armature to the mesh before converting.

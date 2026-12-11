@@ -16,6 +16,8 @@ Portable ZIPs are available from the artifacts on the latest successful [Windows
 
 **No ODF scale overrides are needed for new exports.** Ground contact is baked into matching full/low model skeletons and animation banks while preserving stock root motion. When replacing an older conversion, remove its `SkeletonRootScale`, `SkeletonRootScaleLowRes` and `GeometryScale` overrides and use the newly generated model/bank pair together.
 
+**Source materials now pass through a shared BF2 material converter.** It translates supported reflection, specular/gloss, glow/emission, transparency and bump/normal-map effects for all four games. Keep the original shader/TXI/material metadata and referenced textures beside the extracted assets. Each export includes `material_report.json`, listing converted effects, approximations and missing dependencies. See [material conversion](docs/materials.md) for source requirements and limits.
+
 The app remembers the Mod Tools and output folders. It creates a fresh subfolder for each conversion and never installs into your game. Leave the compilation checkbox enabled for a checked native resource bundle, or disable it to export editable MSH sources only.
 
 You supply the extracted source model, its textures, and BF2 PC Mod Tools. The Mod Tools provide the stock reference skeletons, idle animations and native compilers. No game assets or SDK binaries are distributed with the application.
@@ -24,7 +26,7 @@ You supply the extracted source model, its textures, and BF2 PC Mod Tools. The M
 
 | Game | Choose | Also needed |
 | --- | --- | --- |
-| Galaxy of Heroes | Binary `.fbx` character export | Extracted diffuse textures. Adjacent `material_profiles.json`, `asset_inventory.json` and `textures/` folders are detected when present. |
+| Galaxy of Heroes | Binary `.fbx` character export | Extracted textures. Adjacent `material_profiles.json`, `materials.json`, `asset_inventory.json` and `textures/` folders are detected when present. |
 | Jedi Academy | `model.glm` | Keep the extracted `models/` hierarchy, requested `.gla` skeleton, default `.skin`, and textures together. |
 | Bounty Hunter | Skinned humanoid `.bin` | Adjacent `textures/` folder, or choose its extracted texture folder under Optional. No animation import plugin or ABIN preparation is needed. |
 | KOTOR I/II PC | Binary humanoid `.mdl` | Matching `.mdx` beside it, plus extracted TPC/TGA/PNG/DDS diffuse textures. Use Diffuse override for an appearance-table texture. |
@@ -45,7 +47,9 @@ Select **Texture folder** if textures are stored separately. Automatic GOH conve
 - An infantry ODF property fragment and a model resource list.
 - Optional complete-arm first-person models for calibrated source families, with stock FPM bones, separate native FPM levels and a wrist-boundary check.
 - Optional compiled model/texture/skeleton files and `compiled/models.lvl`.
+- Shared material translation, generated BF2 texture options and an effect-by-effect conversion report. Partial emission uses an additional skinned additive pass; the original mesh arrays remain unchanged.
 - Validation reports for the final packed model/skeleton pairs, positions, UVs, normals, bind matrices, CPU/GPU skin weights, ground contact, sampled stock motion and BF2's skeleton-size limit.
+- Native material validation of compiled flags, all four texture slots, and packed texture dependencies, including first-person output.
 
 Automatic GOH first-person export transplants complete arms using shared stock hand frames and bone-length scaling, with no character-name lookup or supporting-wrist sculpting. Named first-person presets remain explicit compatibility options. JKA and Bounty Hunter first-person presets must be selected explicitly. See [first-person arms](docs/firstperson.md).
 

@@ -8,6 +8,14 @@ class Material:
  name:str
  texture:Path|None=None
  flags:int=0
+ rendertype:int=0
+ data:tuple=(0,0)
+ specular_color:tuple=(0.,0.,0.)
+ specular_power:float=50.
+ texture1:Path|None=None
+ texture2:Path|None=None
+ texture3:Path|None=None
+ effects:dict=field(default_factory=dict)
 
 @dataclass
 class Mesh:

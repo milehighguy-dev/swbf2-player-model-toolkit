@@ -5,29 +5,47 @@ GPL-2.0-or-later source headers / GPL-3.0-or-later project manifest.
 See THIRD_PARTY_NOTICES.md. Animations and console formats are not imported.
 """
 from pathlib import Path
-import struct
+import struct,hashlib
 import numpy as np
 from scipy.spatial.transform import Rotation
 from PIL import Image
 from .model import Source,Mesh,Material,transform,normal_transform
 
-def tpc(path):
+def missing_normals(normals,points,triangles):
+ """Fill only zero normals; opposing double-sided faces need a stable fallback."""
+ result=np.array(normals,dtype=float,copy=True);bad=np.linalg.norm(result,axis=1)<1e-12
+ if not bad.any():return result,0
+ face=np.cross(points[triangles[:,1]]-points[triangles[:,0]],points[triangles[:,2]]-points[triangles[:,0]])
+ for i in np.flatnonzero(bad):
+  connected=face[np.any(triangles==i,axis=1)];normal=connected.sum(axis=0)
+  if np.linalg.norm(normal)<1e-12 and len(connected):normal=connected[np.argmax(np.linalg.norm(connected,axis=1))]
+  length=np.linalg.norm(normal);result[i]=normal/length if length>=1e-12 else (0.,0.,1.)
+ return result,int(bad.sum())
+
+def tpc(path,cubemap=False):
  """Decode the top diffuse mip and retain TXI metadata; source stays read-only."""
  from .readers import Binary
  b=Binary(path);size,alpha,w,h,encoding,mips=b.read('<IfHHBB',0)
  if not 0<w<=8192 or not 0<h<=8192 or w*h>16777216 or not 1<=mips<=16:raise ValueError('Invalid TPC dimensions/mips')
- if h==6*w:raise ValueError('Cubemap TPC is not a character diffuse texture')
+ cube=h==6*w
+ if cube and not cubemap:raise ValueError('Cubemap TPC is not a character diffuse texture')
  if encoding not in (1,2,4) or (size and encoding==1):raise ValueError('Unsupported TPC encoding')
- total=0;top=None
- for level in range(mips):
-  x,y=max(1,w>>level),max(1,h>>level);n=(max(1,(x+3)//4)*max(1,(y+3)//4)*(8 if encoding==2 else 16)) if size else x*y*{1:1,2:3,4:4}[encoding]
-  if level==0 and size and size!=n:raise ValueError('TPC compressed mip size mismatch')
-  payload=b.arr(128+total,n,dtype='u1').tobytes();total+=n
-  if level==0:top=payload
- if size:image=Image.frombytes('RGBA',(w,h),top,'bcn',(1 if encoding==2 else 3,'DXT1' if encoding==2 else 'DXT5'))
- else:image=Image.frombytes({1:'L',2:'RGB',4:'RGBA'}[encoding],(w,h),top).convert('RGBA')
+ total=0;faces=[];height=w if cube else h
+ for face in range(6 if cube else 1):
+  for level in range(mips):
+   x,y=max(1,w>>level),max(1,height>>level);n=(max(1,(x+3)//4)*max(1,(y+3)//4)*(8 if encoding==2 else 16)) if size else x*y*{1:1,2:3,4:4}[encoding]
+   if level==0 and size and size!=n:raise ValueError('TPC compressed mip size mismatch')
+   payload=b.arr(128+total,n,dtype='u1').tobytes();total+=n
+   if level==0:top=payload
+  if size:im=Image.frombytes('RGBA',(w,height),top,'bcn',(1 if encoding==2 else 3,'DXT1' if encoding==2 else 'DXT5'))
+  else:im=Image.frombytes({1:'L',2:'RGB',4:'RGBA'}[encoding],(w,height),top).convert('RGBA')
+  faces.append(im.transpose(Image.Transpose.FLIP_TOP_BOTTOM))
+ if cube:
+  from .materials import cross
+  image=cross(faces)
+ else:image=faces[0]
  txi=b.data[128+total:].decode('utf-8',errors='replace')
- return image.transpose(Image.Transpose.FLIP_TOP_BOTTOM),txi
+ return image,txi
 
 def read_kotor(path,**options):
  from .readers import Binary,texture
@@ -70,7 +88,7 @@ def read_kotor(path,**options):
  visit(root)
  # The header total can also include animation nodes; geometry is one tree.
  if len(nodes)>node_count:raise ValueError('KOTOR hierarchy exceeds declared node total')
- root_folder=Path(options.get('texture_root',path.parent));meshes=[];materials={};txis={};ignored=[];missing_diffuse=[];override=Path(options['diffuse_override']) if options.get('diffuse_override') else None
+ root_folder=Path(options.get('texture_root',path.parent));meshes=[];materials={};txis={};ignored=[];missing_diffuse=[];repaired_normals={};override=Path(options['diffuse_override']) if options.get('diffuse_override') else None
  if override is not None and not override.is_file():raise FileNotFoundError('Diffuse override texture does not exist')
  def channel(offset,stride,count,width):
   if offset==0xffffffff or offset+width*4>stride:raise ValueError('KOTOR MDX channel outside vertex stride')
@@ -79,13 +97,14 @@ def read_kotor(path,**options):
   if not flags&0x20:continue
   if flags&(0x2|0x4|0x10|0x800):raise ValueError('Unsupported mixed/saber KOTOR mesh node: '+name)
   mesh=at+80;render=b.read('<B',mesh+313)[0];bitmap=b.text(mesh+88,32)
-  alpha=1.
+  alpha=1.;emission=[0.,0.,0.]
   for row in array(at+56,16,'u1'):
    kind,unused,rows,timekey,value,columns,padding=struct.unpack('<I4HB3s',row.tobytes())
-   if kind==132 and rows:
+   if kind in (100,132) and rows:
     data_offset,data_count,_=b.read('<3I',at+68)
-    if value>=data_count:raise ValueError('KOTOR alpha controller outside data')
-    alpha=b.read('<f',12+data_offset+4*value)[0]
+    if value+(3 if kind==100 else 1)>data_count:raise ValueError('KOTOR material controller outside data')
+    if kind==100:emission=list(b.read('<3f',12+data_offset+4*value))
+    else:alpha=b.read('<f',12+data_offset+4*value)[0]
   if not render or alpha<.01:ignored.append(name);continue
   if bitmap.lower() in ('','null','none') and override is None:missing_diffuse.append(name);continue
   if override is not None:bitmap=override.stem
@@ -95,6 +114,8 @@ def read_kotor(path,**options):
   faces=array(mesh+8,32,'u1');triangles=np.array([struct.unpack_from('<3H',row,26) for row in faces],dtype=int).reshape(-1,3)
   if not len(triangles):continue
   if np.any(triangles>=count):raise ValueError('KOTOR triangle outside vertex array')
+  normals,repaired=missing_normals(normals,points,triangles)
+  if repaired:repaired_normals[name]=repaired
   weights=[]
   if flags&0x40:
    skin=mesh+332+(8 if k2 else 0);wo,io,bo,nbonemap=b.read('<4I',skin+12)
@@ -120,16 +141,23 @@ def read_kotor(path,**options):
     else:row={n:w/total for n,w in row.items()}
     weights.append(row)
   else:weights=[{name:1.} for _ in range(count)]
-  if bitmap not in materials:
+  diffuse=list(b.read('<3f',mesh+60));material_key=bitmap
+  if bitmap in materials:
+   prior=materials[bitmap].effects
+   if prior.get('opacity')!=alpha or prior.get('emissionColor')!=emission or prior.get('diffuseColor')!=diffuse+[1.]:material_key+='_'+hashlib.sha256(repr((alpha,emission,diffuse)).encode()).hexdigest()[:8]
+  if material_key not in materials:
    try:tex=override or texture(root_folder,bitmap)
    except FileNotFoundError:
     tex=next((p for p in root_folder.rglob('*') if p.suffix.lower()=='.tpc' and p.stem.lower()==bitmap.lower()),None)
     if tex is None:raise FileNotFoundError('KOTOR diffuse texture not found: '+bitmap)
    txi=tpc(tex)[1] if tex.suffix.lower()=='.tpc' else (tex.with_suffix('.txi').read_text(errors='replace') if tex.with_suffix('.txi').exists() else '')
+   if tex.suffix.lower()=='.tpc' and tex.with_suffix('.txi').exists():txi+='\n'+tex.with_suffix('.txi').read_text(errors='replace')
    txis[bitmap]=txi;material_flags=0
    if 'envmaptexture' not in txi.lower() and alpha<1:material_flags=8|16
-   materials[bitmap]=Material(bitmap,tex,material_flags)
-  meshes.append(Mesh(name,transform(points,world[name]),normal_transform(normals,world[name]),uvs,triangles,weights,bitmap))
+   from .source_materials import txi_effects
+   effects=txi_effects(txi,root_folder,alpha,emission);effects['diffuseColor']=diffuse+[1.]
+   materials[material_key]=Material(material_key,tex,material_flags,effects=effects)
+  meshes.append(Mesh(name,transform(points,world[name]),normal_transform(normals,world[name]),uvs,triangles,weights,material_key))
  if missing_diffuse:raise ValueError('KOTOR appearance supplies the diffuse texture externally; select a Diffuse override for: '+', '.join(missing_diffuse))
  if not meshes:raise ValueError('No visible KOTOR humanoid meshes')
- return Source(meshes,materials,world,parents,dict(game='kotor',sourceVersion='KOTOR II' if k2 else 'KOTOR I',reader='native PC binary MDL/MDX',authoredLODs=[0],modelName=b.text(20,32),supermodel=b.text(148,32),ignoredHiddenMeshes=ignored,sourceTXI=txis,sourceNodeNames=source_names,sourceMDX=str(mdx_path)))
+ return Source(meshes,materials,world,parents,dict(game='kotor',sourceVersion='KOTOR II' if k2 else 'KOTOR I',reader='native PC binary MDL/MDX',authoredLODs=[0],modelName=b.text(20,32),supermodel=b.text(148,32),ignoredHiddenMeshes=ignored,repairedZeroNormals=repaired_normals,sourceTXI=txis,sourceNodeNames=source_names,sourceMDX=str(mdx_path)))

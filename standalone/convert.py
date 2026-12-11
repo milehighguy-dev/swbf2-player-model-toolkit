@@ -55,7 +55,7 @@ def auto_options(path,options):
  options=dict(options);path=Path(path)
  if path.suffix.lower()=='.fbx':
   for parent in list(path.parents)[:5]:
-   for name,key in [('material_profiles.json','material_profiles'),('asset_inventory.json','asset_inventory')]:
+   for name,key in [('material_profiles.json','material_profiles'),('asset_inventory.json','asset_inventory'),('materials.json','source_materials')]:
     if key not in options and (parent/name).is_file():options[key]=str(parent/name)
    if 'texture_root' not in options and (parent/'textures').is_dir():options['texture_root']=str(parent/'textures')
  return options
@@ -97,22 +97,23 @@ def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=pr
  if not key or not re.fullmatch('[a-z][a-z0-9_]{0,15}',prefix):raise ValueError('Use a short name beginning with a letter')
  if output.exists() and any(output.iterdir()):raise ValueError('Output folder must be empty. Choose a new folder to preserve the previous conversion.')
  output.mkdir(parents=True,exist_ok=True);folder=output/'msh';folder.mkdir(exist_ok=True);(output/'handoff').mkdir(exist_ok=True);(output/'req').mkdir(exist_ok=True)
- log('Reading original model, textures and LODs…');options=auto_options(source,options);src=load(source,**options)
+ log('Reading original model, textures and LODs…')
+ from .source_materials import files,shader_library
+ files.cache_clear();shader_library.cache_clear()
+ options=auto_options(source,options);src=load(source,**options)
  if not options.get('calibration_profile'):options['calibration_profile']='goh_auto' if src.metadata['game']=='goh' else src.metadata['game']
  log('Fitting original weights to the BF2 infantry hierarchy…');rig=Rig(sdk);bind,low,meshes,lowfits,report=fit_height(rig,src,options.get('calibration_profile'),options.get('bone_map'),options.get('height_mode','stock'))
  high=[m for m in meshes if m.lod==0];levels=sorted({m.lod for m in meshes});selected=max(levels);chosen=[m for m in meshes if m.lod==selected]
  if not high:raise ValueError('Source has no highest-detail geometry')
  lowmeshes=rig.low_meshes(chosen,lowfits);high=split_segments(high);lowmeshes=split_segments(lowmeshes);mats={};remap={}
- log('Preparing BF2 textures and closed shadow geometry…')
- for i,(name,material) in enumerate(src.materials.items()):
-  if material.texture.suffix.lower()=='.tpc':
-   from .kotor import tpc
-   texture_image=tpc(material.texture)[0]
-  else:texture_image=Image.open(material.texture)
-  with texture_image as image:
-   image=image.convert('RGBA');digest=hashlib.sha256(image.tobytes()).hexdigest()[:12];filename=prefix+'_tex_'+digest+'.tga';image.save(folder/filename);size=image.size
-  (folder/(filename+'.option')).write_text('-maps 6'+(' -format a8r8g8b8' if min(size)<4 else '')+'\n');new=prefix+'_mat_'+str(i);flags=material.flags|(8 if any(word in name.lower() for word in ('hair','cape','feather')) else 0);mats[new]=Material(new,Path(filename),flags);remap[name]=new
+ log('Converting source material effects to BF2 shaders and textures…')
+ from .materials import prepare,emission_meshes
+ mats,remap,overlays,material_report=prepare(src.materials,folder,prefix)
  for mesh in high+lowmeshes:mesh.material=remap[mesh.material]
+ high=emission_meshes(high,overlays);lowmeshes=emission_meshes(lowmeshes,overlays)
+ write_json(output/'material_report.json',material_report)
+ material_notes=[(r['sourceMaterial'],r['approximations']) for r in material_report['materials'] if r['approximations']]
+ log('Material conversion: '+str(material_report['sourceMaterialCount'])+' source materials; '+str(len(overlays))+' emission passes; '+str(len(material_notes))+' materials with notes (material_report.json).')
  log('Baking ground contact into the full and low-detail skeletons…');bind,ground_high=rig.bake_ground(high,bind);low,ground_low=rig.bake_ground(lowmeshes,low,True)
  highcount=check_meshes(high,bind);lowcount=check_meshes(lowmeshes,low);unit=prefix+'_inf_'+key
  for lowres,rest,parts,name in ((False,bind,high,unit),(True,low,lowmeshes,unit+'_low1')):
@@ -138,12 +139,13 @@ SkeletonLowRes = "{bank}lz"
  if fpm_profile and fpm_profile!='none':
   from .firstperson import export
   log('Transplanting complete first-person arms using the '+fpm_profile+' calibration…');fpmname=prefix+'_1st_'+key;fp,fp_report=export(sdk,high,bind,mats,fpmname,fpm_profile);check_meshes([m for n in fp.nodes for m in n.meshes],fp.worlds());save(folder/(fpmname+'.msh'),fp);(folder/(fpmname+'.msh.option')).write_text('-nocollision -nogamemodel -righthanded -softskin\n');models.append(fpmname)
-  write_json(output/'firstperson_manifest.json',dict(validated=True,characters={key:dict(model=fpmname,profile=fpm_profile,textures=sorted(str(m.texture) for m in fp.materials.values()),arms=fp_report)}));report['firstPerson']=dict(model=fpmname,profile=fpm_profile,arms=fp_report)
+  fptextures=sorted({str(t) for m in fp.materials.values() for t in [m.texture,m.texture1,m.texture2,m.texture3] if t})
+  write_json(output/'firstperson_manifest.json',dict(validated=True,characters={key:dict(model=fpmname,profile=fpm_profile,textures=fptextures,arms=fp_report)}));report['firstPerson']=dict(model=fpmname,profile=fpm_profile,arms=fp_report)
   (output/'handoff'/(key+'.firstperson.properties')).write_text('// Replace YOURADDON, then add this to the unit ODF.\nFirstPerson = "..\\..\\..\\addon\\YOURADDON\\data\\_LVL_PC\\FPM\\'+fpmname+';'+fpmname+'"\n')
  else:report['firstPerson']=dict(exported=False,reason='No matching calibrated preset was selected')
  (output/'handoff'/(key+'.properties')).write_text(properties)
  (output/'req'/(key+'.req')).write_text('ucft\n{\n REQN\n {\n  "model"\n  "'+unit+'"\n  "'+unit+'_low1"\n }\n}\n')
- report.update(sourceGame=src.metadata['game'],sourceMetadata=src.metadata,source=str(source),referenceSDK=str(sdk),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',groundContact=dict(high=ground_high,low=ground_low),nativeRootScale=1.,skeletonBank=bank,installed=False,blenderRequired=False)
+ report.update(materials=material_report,sourceGame=src.metadata['game'],sourceMetadata=src.metadata,source=str(source),referenceSDK=str(sdk),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',groundContact=dict(high=ground_high,low=ground_low),nativeRootScale=1.,skeletonBank=bank,installed=False,blenderRequired=False)
  write_json(output/'conversion_report.json',report);write_json(output/'source_validation.json',dict(validated=True,highTriangles=highcount,lowTriangles=lowcount,maxInfluences=3,proportionsPreserved=report['maximumBoneLengthErrorMeters']<1e-5))
  write_json(output/'animation_report.json',dict(banks=banks,clips=[],customMotionClips=0))
  write_json(output/'handoff/manifest.json',dict(units=[dict(key=key,models=models)],sourceFiles=sorted(p.name for p in folder.iterdir()),installed=False))

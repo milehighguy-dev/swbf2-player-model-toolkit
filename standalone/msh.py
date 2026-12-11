@@ -65,7 +65,9 @@ def read(path):
   if tag==b'MATL':
    for tt,bb in fields(b[4:]):
     if tt!=b'MATD':continue
-    d=dict(fields(bb));name=string(d[b'NAME']);materials[name]=Material(name,Path(string(d[b'TX0D'])) if b'TX0D' in d and string(d[b'TX0D']) else None,d.get(b'ATRB',b'\0')[0]);material_names.append(name)
+    d=dict(fields(bb));name=string(d[b'NAME']);a=d.get(b'ATRB',bytes(4));values=np.frombuffer(d[b'DATA'],dtype='<f4',count=13) if b'DATA' in d else np.array([1.]*13)
+    tex=lambda k:Path(string(d[k])) if k in d and string(d[k]) else None
+    materials[name]=Material(name,tex(b'TX0D'),a[0],a[1],tuple(a[2:4]),tuple(values[4:7]),float(values[12]),tex(b'TX1D'),tex(b'TX2D'),tex(b'TX3D'));material_names.append(name)
  for tag,b in parts:
   if tag!=b'MODL':continue
   d=dict(fields(b));tr=np.frombuffer(d[b'TRAN'],dtype='<f4',count=10);local=C4@matrix(tr[3:7],tr[7:10])@C4;name=string(d[b'NAME']);kind=struct.unpack('<I',d[b'MTYP'])[0]
@@ -104,7 +106,11 @@ def save(path,scene,animation=False):
  names={n.name:i+1 for i,n in enumerate(scene.nodes)};mats=list(scene.materials);world=scene.worlds();points=[transform(m.positions,world[n.name])@C.T for n in scene.nodes for m in n.meshes if not n.hidden];allpts=np.concatenate(points) if points else np.zeros((1,3))
  sinf=chunk('SINF',chunk('NAME',s(scene.name))+chunk('FRAM',u(0,1)+f(29.97003))+chunk('BBOX',bbox(allpts)))
  matb=u(len(mats))
- for name,mat in scene.materials.items():matb+=chunk('MATD',chunk('NAME',s(name))+chunk('DATA',f(1,1,1,1,0,0,0,1,1,1,1,1,50))+chunk('ATRB',bytes((mat.flags,0,0,0)))+chunk('TX0D',s(str(mat.texture) if mat.texture else 'white.tga')))
+ for name,mat in scene.materials.items():
+  body=chunk('NAME',s(name))+chunk('DATA',f(1,1,1,1,*mat.specular_color,1,1,1,1,1,mat.specular_power))+chunk('ATRB',bytes((mat.flags,mat.rendertype,*mat.data)))
+  textures=[mat.texture or Path('white.tga'),mat.texture1,mat.texture2,mat.texture3];last=max(i for i,t in enumerate(textures) if t)
+  for i,tex in enumerate(textures[:last+1]):body+=chunk('TX'+str(i)+'D',s(str(tex) if tex else ''))
+  matb+=chunk('MATD',body)
  modelb=b''
  for index,n in enumerate(scene.nodes):
   native=C4@n.local@C4;q=Rotation.from_matrix(native[:3,:3]).as_quat();body=chunk('MTYP',u(n.kind))+chunk('MNDX',u(index+1))+chunk('NAME',s(n.name))

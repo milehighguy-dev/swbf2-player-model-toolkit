@@ -18,6 +18,6 @@ def skin_at(buffer,index):
 def surface_offsets(flags):
  # Unpacked position, optional two blend weights, indices, normal, optional
  # diffuse colour, then UV. Rigid skin still has one packed bone-index word.
- assert not flags&0x1000 and flags in [550,558,678,686],flags
+ assert not flags&0x1000 and flags in [550,558,678,686,614,622,742,750],flags
  normal=24 if flags&8 else 16
- return normal,normal+12+(4 if flags&128 else 0)
+ return normal,normal+12+(24 if flags&64 else 0)+(4 if flags&128 else 0)

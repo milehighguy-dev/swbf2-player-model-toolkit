@@ -2,7 +2,7 @@
 import struct,tempfile,unittest
 from pathlib import Path
 import numpy as np
-from standalone.kotor import read_kotor,tpc
+from standalone.kotor import read_kotor,tpc,missing_normals
 from standalone.readers import load
 
 def texture(path,encoding=2,compressed=False):
@@ -24,6 +24,14 @@ def fixture(root,k2=False):
  path=root/'model.mdl';path.write_bytes(mdl);path.with_suffix('.mdx').write_bytes(mdx);texture(root/'test.tpc');return path
 
 class KotorTests(unittest.TestCase):
+ def test_zero_normals_with_opposed_faces_preserve_authored_normals_and_geometry(self):
+  points=np.array([[0.,0.,0.],[1.,0.,0.],[0.,1.,0.]]);triangles=np.array([[0,1,2],[1,0,2]]);normals=np.array([[1.,0.,0.],[0.,1.,0.],[0.,0.,0.]])
+  p=points.copy();t=triangles.copy();n=normals.copy();result,count=missing_normals(normals,points,triangles)
+  self.assertEqual(count,1);np.testing.assert_array_equal(result[:2],normals[:2]);np.testing.assert_array_equal(result[2],[0.,0.,1.]);np.testing.assert_array_equal(points,p);np.testing.assert_array_equal(triangles,t);np.testing.assert_array_equal(normals,n)
+  with tempfile.TemporaryDirectory() as tmp:
+   path=fixture(Path(tmp));raw=bytearray(path.with_suffix('.mdx').read_bytes());struct.pack_into('<3f',raw,12,0.,0.,0.);path.with_suffix('.mdx').write_bytes(raw);source=read_kotor(path)
+   self.assertEqual(source.metadata['repairedZeroNormals'],{'body':1});np.testing.assert_allclose(source.meshes[0].normals[0],[0.,0.,1.])
+
  def test_both_pc_headers_hierarchy_skin_uv_and_rigid_vertices(self):
   for k2 in (False,True):
    with tempfile.TemporaryDirectory() as tmp:

@@ -27,11 +27,11 @@ class Binary:
 
 def texture(root,name):
  root=Path(root);name=name.replace('\\','/');p=Path(name)
- for candidate in [p,root/p,root/p.name]+[root/p.with_suffix(ext) for ext in ('.png','.tga','.jpg','.dds')]:
+ for candidate in [p,root/p,root/p.name]+[root/p.with_suffix(ext) for ext in ('.png','.tga','.jpg','.dds','.tpc')]:
   if candidate.is_file():return candidate
  wanted={p.name.lower(),p.stem.lower()}
  for candidate in root.rglob('*'):
-  if candidate.is_file() and candidate.suffix.lower() in ('.png','.tga','.jpg','.jpeg','.dds','.bmp') and (candidate.name.lower() in wanted or candidate.stem.lower() in wanted):return candidate
+  if candidate.is_file() and candidate.suffix.lower() in ('.png','.tga','.jpg','.jpeg','.dds','.bmp','.tpc') and (candidate.name.lower() in wanted or candidate.stem.lower() in wanted):return candidate
  raise FileNotFoundError(f'Texture {name!r} was not found below {root}. Choose the extracted texture folder.')
 
 def read_bh(path,**options):
@@ -65,8 +65,10 @@ def read_bh(path,**options):
      if weights[v] is not None:raise ValueError('Overlapping skin ranges')
      weights[v]={joint:float(x) for joint,x in zip(joints,w) if x>0}
   if any(w is None for w in weights):raise ValueError('Incomplete SWBH skin')
-  mp=b.u(table+8+i*20);name=b.text(mp+32,248);key=Path(name).stem
-  if key not in mats:mats[key]=Material(key,texture(options.get('texture_root',Path(path).parent/'textures'),name))
+  mp=b.u(table+8+i*20);name=b.text(mp+32,248);material_type=b.u(mp+8);key=Path(name).stem+'_type'+str(material_type)
+  if key not in mats:
+   from .source_materials import bh_effects
+   root=options.get('texture_root',Path(path).parent/'textures');mats[key]=Material(key,texture(root,name),effects=bh_effects(root,name,material_type))
   uv=b.arr(uvp+8,nv,2);uv[:,1]=1-uv[:,1]
   lod={0x00804040:0,0x01004040:1,0x02004040:2}.get(b.u(d+8),0)
   meshes.append(Mesh(f'surface_{i}',b.arr(vp+8,nv,3),b.arr(np_+8,nv,3),uv,tri,weights,key,lod))
@@ -119,7 +121,11 @@ def read_jka(path,**options):
    # Raven GLM uses clockwise front faces. The common source frame and BF2
    # right-handed MSH path use counterclockwise faces, like FBX and SWBH.
    tri=tri[:,[0,2,1]]
-   if shader not in mats:mats[shader]=Material(shader,texture(root,shader))
+   if shader not in mats:
+    from .source_materials import jka_material
+    diffuse,effects=jka_material(root,shader)
+    if not diffuse:raise FileNotFoundError('JKA diffuse shader image not found: '+shader)
+    mats[shader]=Material(shader,Path(diffuse),effects=effects)
    meshes.append(Mesh(f'{name}_lod{lod}',transform(np.array(p)*.03,turn),normal_transform(np.array(norm),turn),uv,tri,weights,shader,lod))
   la+=size
  return Source(meshes,mats,world,parents,dict(game='jka',authoredLODs=list(range(nl)),animationSkeleton=str(gla)))
@@ -254,6 +260,8 @@ def read_fbx(path,**options):
    i=parent[i]
   return False
  profiles=json.loads(Path(options['material_profiles']).read_text()) if options.get('material_profiles') else {};inv={}
+ raw_materials=json.loads(Path(options['source_materials']).read_text()) if options.get('source_materials') else {}
+ inventory=json.loads(Path(options['asset_inventory']).read_text()) if options.get('asset_inventory') else {}
  if options.get('asset_inventory'):inv={r['object']:r for r in json.loads(Path(options['asset_inventory']).read_text())['renderers']}
  root=Path(options.get('texture_root',Path(path).parent));materials={};meshes=[]
  for gid,geo in objects.items():
@@ -308,10 +316,25 @@ def read_fbx(path,**options):
    if key not in materials:
     texname=profile.get('mainTexture')
     if not texname and mat:
+     diffuse_connection=next((objects[p[1]] for _,p,_ in tree['Connections'][2] if p[0]=='OP' and p[2]==mat[1][0] and p[3]=='DiffuseColor' and p[1] in objects),None)
+     if diffuse_connection:texname=val(diffuse_connection,'RelativeFilename',val(diffuse_connection,'FileName'))
      tex=next((objects[i] for i in children.get(mat[1][0],[]) if objects[i][0]=='Texture'),None)
-     if tex:texname=val(tex,'RelativeFilename',val(tex,'FileName'))
+     if tex and not texname:texname=val(tex,'RelativeFilename',val(tex,'FileName'))
     if not texname:texname=key
-    materials[key]=Material(key,texture(root,texname))
+    from .source_materials import goh_effects,resolve
+    fbx_effects={}
+    if mat:
+     props=sub(mat,'Properties70');props={p[1][0]:p[1][4:] for p in props[2]} if props else {}
+     if 'SpecularColor' in props and float(props.get('SpecularFactor',[1])[0])>0:fbx_effects.update(specular=True,specularColor=props['SpecularColor'][:3])
+     if 'EmissiveColor' in props:fbx_effects['emissionColor']=[x*float(props.get('EmissiveFactor',[1])[0]) for x in props['EmissiveColor'][:3]]
+     for _,connection,_ in tree['Connections'][2]:
+      if connection[0]!='OP' or connection[2]!=mat[1][0] or connection[1] not in objects:continue
+      node=objects[connection[1]];slot={'NormalMap':'normalMap','Bump':'heightMap','SpecularColor':'specularMap','EmissiveColor':'emissionMap','ReflectionColor':'environmentMap'}.get(connection[3])
+      if slot:
+       p=resolve(root,val(node,'RelativeFilename',val(node,'FileName')))
+       if p:fbx_effects[slot]=p
+    effects=goh_effects(key,root,profile,raw_materials.get(key),inventory,fbx_effects)
+    materials[key]=Material(key,texture(root,texname),effects=effects)
    candidates=[t for t,m in zip(tri,trianglemat) if m==mid]
    kept=[t for t in candidates if not any(any(n in weapon_bones and w>1e-8 for n,w in weights[int(control[i])].items()) for i in t)]
    removed=len(candidates)-len(kept)

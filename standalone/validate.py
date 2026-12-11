@@ -55,5 +55,6 @@ def validate(output,sdk=None):
   if not count:raise ValueError('Empty compiled model: '+n)
   report[n]=dict(vertices=count,maximumPositionErrorMeters=worst[0],maximumUVError=worst[1],maximumNormalError=worst[2],maximumCPUWeightError=worst[3],maximumGPUWeightError=worst[4],maximumBindError=binderror)
  from .native_ground import audit as audit_ground
- result=dict(validated=True,models=report,groundContact=audit_ground(output,rs,sdk),runtimeVerified=False)
+ from .material_validate import audit as audit_materials
+ result=dict(validated=True,models=report,groundContact=audit_ground(output,rs,sdk),materials=audit_materials(output,rs),runtimeVerified=False)
  (output/'native_validation.json').write_text(json.dumps(result,indent=2),encoding='utf-8');return result
