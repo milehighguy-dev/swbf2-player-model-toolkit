@@ -1,6 +1,6 @@
 # Standalone complete first-person arms
 
-The desktop app now exports complete arms without Blender, plugins or a separate game-data/animation-bank configuration. Under Optional, choose a first-person preset or leave Automatic selected for a GOH humanoid. The source SDK supplies both the stock FPM mesh and rifle-idle reference animation.
+The desktop app exports complete arms without Blender, plugins or a separate game-data/animation-bank configuration. Under Optional, choose a first-person preset or leave Automatic selected for a GOH humanoid. The source SDK supplies the stock FPM reference mesh.
 
 CLI example:
 
@@ -9,6 +9,12 @@ python toolkit.py --source "C:/Assets/rodian/model.glm" --sdk "C:/BF2_ModTools" 
 ```
 
 The exporter keeps existing faces across the wrist, retains left/right identity, uses fixed bind-frame rotations, and writes separate `compiled/FPM/` levels. ODF path templates are written under `handoff/`; replace `YOURADDON` with the addon name. Automatic GOH export uses shared stock wrist frames and scales by forearm bone length, without looking up character names or sculpting wrists. Named presets are explicit compatibility options for previously reviewed source bodies. Runtime poses still need checking in a test map.
+
+The extraction cutoff is halfway along the source upper arm, measured from shoulder to elbow. Forearm and hand faces already included by the earlier exporter remain eligible, including when the source hand bends back past that plane. Each character keeps its own arm mesh, UVs and materials; the converter does not substitute stock arm geometry.
+
+### Current fitting status
+
+The automatic Quarren/Klatooinian wrist-volume correction has been withdrawn. It could enlarge an already oversized cuff and produced distorted wrist transitions. These presets now export their source geometry without that extra sculpting pass. Matching their original complete-arm pose and proportions to stock still needs further work and visual review. Passing format, skinning and animation checks does not establish a good-looking grip. The rejected stock-mesh replacement and experimental deformation passes are not included.
 
 ## Archived version-1 authoring workflow
 
@@ -30,7 +36,7 @@ Add the following object to your local configuration, using your own resource pa
 }
 ```
 
-The stock reference mesh is read from your SDK's `assets/sides/all/msh/PC/all_1st_trooper.msh`; native hand geometry is read from your game's `data/_LVL_PC/FPM/all/alltroop.lvl`. The ZAF/ZAA paths identify locally extracted or compiled stock `humanfp` animation resources. They are required only for the optional Quarren/Klatooinian supporting-wrist volume correction. That local correction follows the accepted stock rifle-idle reference and leaves distal fingers, topology, UVs, and skeleton placement unchanged. Other presets preserve their transferred geometry. No stock models or animation banks are distributed with the toolkit.
+The stock reference mesh is read from your SDK's `assets/sides/all/msh/PC/all_1st_trooper.msh`; native hand geometry is read from your game's `data/_LVL_PC/FPM/all/alltroop.lvl`. ZAF/ZAA paths can identify locally extracted stock `humanfp` resources for independent previews, but arm export no longer requires them: the automatic wrist-volume correction has been withdrawn in this path too. No stock models or animation banks are distributed with the toolkit.
 
 ```powershell
 python legacy_blender.py --config local.json firstperson

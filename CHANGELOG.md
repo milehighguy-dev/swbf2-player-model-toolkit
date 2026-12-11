@@ -1,5 +1,12 @@
 # Changes
 
+## 2.2.5 - 2026-12-10
+
+- Extend complete first-person arm extraction to the middle of the upper arm, measured between shoulder and elbow joints. Retain the prior forearm/hand selection so bent distal geometry and wrist-crossing faces cannot be lost at the new cutoff.
+- Retain each character's own arm geometry, UVs and materials. Stock arms remain a pose/proportion reference; no stock-geometry replacement or texture-projection prototype is included.
+- Withdraw the automatic Quarren/Klatooinian wrist-volume correction in both exporters. Its expansion-only fitting distorted wrists and cuffs. Original-mesh fitting against stock remains unresolved; this update does not claim those two models are visually fixed.
+- Add asset-free extraction, handedness, source-preservation and named-preset regressions. Keep the already verified native hierarchy, skeleton identity audit and height handling unchanged.
+
 ## 2.2.4 - 2026-12-10
 
 - Identify SKEL resources by their INFO asset name. NAME is a bone-name array, usually starting with DummyRoot, and is not a unique resource identity.
