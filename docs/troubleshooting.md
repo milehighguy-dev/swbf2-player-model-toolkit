@@ -43,3 +43,9 @@ The standalone CLI can audit a packed side with `--audit-level SIDE.lvl`; use re
 ## Withdrawn 2.3.0 exports
 
 Version 2.3.0's extra root-parent bake caused severe in-game deformation despite passing compilation and bind-buffer audits. Use the restored 2.2.x path and the last working asset backups. Restore the previous model/skeleton pair and its ODF root-scale settings together; removing the settings alone does not undo the altered hierarchy. Restart the game to clear the failed resources from memory. No replacement hierarchy bake is currently supported.
+
+## Deformed characters and missing weapon hardpoints after merging a side
+
+Audit the final .lvl, not just the separate compiled model files. SKEL INFO starts with the owning asset name. SKEL NAME contains bone names and commonly starts with DummyRoot across many different assets. Using NAME as the identity overwrites unrelated skeletons with the last replacement, while checks of the separate compiled files still pass.
+
+Use porter.native_resources.resource_identity for keyed replacement and audit_model_skeleton_pairs on the decoded final bundle. --audit-level includes this check. It rejects duplicate skeleton identities and missing model/skeleton pairs. A preservation comparison using the same incorrect key cannot establish that unaffected assets survived.

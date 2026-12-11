@@ -1,5 +1,12 @@
 # Changes
 
+## 2.2.4 - 2026-12-10
+
+- Identify SKEL resources by their INFO asset name. NAME is a bone-name array, usually starting with DummyRoot, and is not a unique resource identity.
+- Add a final packed-model/skeleton audit that rejects duplicate skeleton identities and missing pairs. Run it in native validation and --audit-level.
+- Add a regression reproducing the external side-packer collision that replaced multiple unrelated skeletons with one low-detail skeleton. Independent compiled-model checks could not detect damage introduced afterward by that packer.
+- The restored export hierarchy remains active. The confirmed corruption in the reported failures was a packing identity collision; the 2.3.0 root-parent path remains withheld pending separate runtime review.
+
 ## 2.2.3 - 2026-12-10
 
 - Withdraw the 2.3.0 experimental root-parent bake after in-game reports of severe deformation. Restore the prior native hierarchy, height path and root-scale handoff.

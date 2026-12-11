@@ -5,6 +5,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from porter.ucfb import resources,unpack,fields
 from porter.native_vertex import skin_at,surface_offsets
+from porter.native_resources import audit_model_skeleton_pairs
 from .msh import read,C,C4
 from .model import transform,normalized
 
@@ -18,7 +19,7 @@ def native_frames(data):
  return names,[visit(n) for n in names]
 
 def validate(output):
- output=Path(output);rs=list(resources(unpack((output/'compiled/models.lvl').read_bytes())));report={}
+ output=Path(output);rs=list(resources(unpack((output/'compiled/models.lvl').read_bytes())));audit_model_skeleton_pairs(rs);report={}
  for tag,body in rs:
   if tag!=b'skel':continue
   d=dict(fields(body));n=d[b'INFO'].split(b'\0')[0].decode();names,frames=native_frames(d)

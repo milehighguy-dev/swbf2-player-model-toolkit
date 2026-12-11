@@ -31,7 +31,9 @@ def main(argv=None):
  if args.audit_level:
   from porter.ucfb import resources,unpack
   from porter.native_dependencies import audit_skeleton_dependencies
-  try:result=audit_skeleton_dependencies(list(resources(unpack(args.audit_level.read_bytes()))),args.require_bank)
+  from porter.native_resources import audit_model_skeleton_pairs
+  try:
+   rows=list(resources(unpack(args.audit_level.read_bytes())));result=audit_skeleton_dependencies(rows,args.require_bank);result['modelSkeletonPairs']=audit_model_skeleton_pairs(rows)
   except (ValueError,OSError) as exc:print('Level audit failed: '+str(exc),file=sys.stderr);return 1
   print(json.dumps(result,indent=2));return 0
  if args.validate:
