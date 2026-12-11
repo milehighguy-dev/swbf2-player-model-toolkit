@@ -80,7 +80,8 @@ def audit(output,rows,sdk=None):
  output=Path(output);metadata=json.loads((output/'conversion_report.json').read_text())
  if 'groundContact' not in metadata:return dict(legacyOutput=True,poseChecked=False)
  banks={dict(fields(b))[b'NAME'].rstrip(b'\0').decode():b for t,b in rows if t==b'zaf_'};models={dict(fields(b))[b'NAME'].rstrip(b'\0').decode():b for t,b in rows if t==b'modl'};skels={dict(fields(b))[b'INFO'].split(b'\0')[0].decode():dict(fields(b)) for t,b in rows if t==b'skel'}
- source=json.loads((output/'handoff/manifest.json').read_text())['units'][0]['models'][0];report={};sdk=Path(sdk or metadata.get('referenceSDK',''))
+ from .runtime import resolve
+ source=json.loads((output/'handoff/manifest.json').read_text())['units'][0]['models'][0];report={};sdk=Path(sdk) if sdk else resolve()[0]
  for low,label in [(False,'high'),(True,'low')]:
   model=source+('_low1' if low else '');bank=metadata['skeletonBank']+('lz' if low else '');joints=bank_joints(banks[bank]);root=crc('bone_pelvis' if low else 'bone_root');ground=crc(GROUND_PARENT);names,frames=native_frames(skels[model]);bind=dict(zip(names,frames));parents=dict(zip(names,skels[model][b'PRNT'].decode().split('\0')))
   if ground not in joints or joints[root][0]!=ground or parents.get('bone_pelvis' if low else 'bone_root')!=GROUND_PARENT:raise ValueError('Packed model/bank ground parent mismatch: '+model)

@@ -12,7 +12,7 @@ Portable ZIPs are available from the artifacts on the latest successful [Windows
 2. Choose **Input**: an original **FBX**, **GLM**, **BIN**, or **MDL**, a source folder, or a downloaded JKA **ZIP/PK3**.
 3. Choose **Output**, then click **Convert character**.
 
-That is the normal setup. The app finds Mod Tools, nearby texture folders, extraction metadata and JKA referenced files automatically. If a download contains several models, it asks which character to use with yes/no questions. If required files are missing, it offers to browse for them. Advanced settings stay collapsed until needed.
+That is the normal setup. BF2 skeletons, motion/hand references and native build tools are included in the repository and portable app. It detects nearby texture folders, extraction metadata and JKA referenced files automatically. If a download contains several models, it asks which character to use with yes/no questions. If required files are missing, it offers to browse for them. Advanced settings stay collapsed until needed.
 
 **Character height defaults to Stock BF2 height.** The converter compares head-to-ankle joint height against the SDK infantry skeleton to derive one uniform scale, keeping source proportions. Antennas, hats and other mesh extremities do not affect it. Choose **Original source height** under Advanced options to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
 
@@ -20,9 +20,9 @@ That is the normal setup. The app finds Mod Tools, nearby texture folders, extra
 
 **Source materials now pass through a shared BF2 material converter.** It translates supported reflection, specular/gloss, glow/emission, transparency and bump/normal-map effects for all four games. Keep the original shader/TXI/material metadata and referenced textures beside the extracted assets. Each export includes `material_report.json`, listing converted effects, approximations and missing dependencies. See [material conversion](docs/materials.md) for source requirements and limits.
 
-The app remembers discovered Mod Tools and game folders. A new or empty output folder is used directly; if it already contains files, the app offers a fresh child folder. It never overwrites an earlier conversion or installs into your game. Native compilation and validation run automatically when the compilers are available. Advanced options lets you export editable MSH sources only.
+The app remembers output and source-game folders; no Mod Tools installation is needed. A new or empty output folder is used directly; if it already contains files, the app offers a fresh child folder. It never overwrites an earlier conversion or installs into your game. Native compilation and validation run automatically when the compilers are available. Advanced options lets you export editable MSH sources only.
 
-You supply the source model or JKA download and BF2 PC Mod Tools. The Mod Tools provide the stock reference skeletons, idle animations and native compilers. No game assets or SDK binaries are distributed with the application.
+You supply the source model or JKA download. The fixed BF2 reference bundle is checked into `resources/bf2/` and embedded in the executable: full/low infantry skeletons, stock fitting/validation motions, hand/FPM references and four native PC build utilities. Its SHA-256 manifest is checked before conversion. No external Mod Tools directory, Blender or plugins are required. Source-game character assets are not included.
 
 ## JKA downloads: no manual extraction
 
@@ -83,7 +83,7 @@ The shortest command is:
 SWBF2PlayerToolkit.exe "input/model.pk3" "output/my_character"
 ```
 
-`--input` / `--source` and `--output` are equivalent. `--sdk` is optional: discovery checks `SWBF2_SDK`, `BF2_MODTOOLS`, `SWBF2_MODTOOLS`, saved preferences, nearby parent/SDK/ModTools folders relative to the input, executable and working directory, then common installation folders. It does not scan whole drives. JKA dependencies use model/skin/shader references, nearby game folders, `JKA_GAME`, saved paths and installed Steam libraries.
+`--input` / `--source` and `--output` are equivalent. The converter always uses its bundled BF2 references and build utilities; saved SDK paths and SDK environment variables are ignored. JKA source dependencies still use model/skin/shader references, nearby game folders, `JKA_GAME`, saved game paths and installed Steam libraries. These belong to the input model, not a BF2 SDK installation.
 
 A terminal session asks `[Y/n]` questions. Missing paths use a file/folder picker in the app or a path prompt in the CLI; yes/no alone cannot supply an unknown file location. `--sources-only` skips native compilation. Explicit overrides remain available.
 
@@ -93,13 +93,13 @@ The executable supports the same switches as `toolkit.py`. When working from sou
 
 ```powershell
 python toolkit.py
-python toolkit.py --source "C:/Assets/character/model.glm" --sdk "C:/BF2_ModTools" --output "output/character" --compile
-python toolkit.py --source "C:/Assets/character.fbx" --textures "C:/Assets/textures" --sdk "C:/BF2_ModTools" --output "output/character"
-python toolkit.py --source "C:/Assets/character.fbx" --height original --sdk "C:/BF2_ModTools" --output "output/original_size"
-python toolkit.py --source "C:/Assets/n_trandoshan.mdl" --sdk "C:/BF2_ModTools" --output "output/trandoshan" --compile
-python toolkit.py --source "C:/Assets/n_duros.mdl" --diffuse "C:/Assets/n_duros04.tpc" --sdk "C:/BF2_ModTools" --output "output/duros"
+python toolkit.py --source "C:/Assets/character/model.glm" --output "output/character" --compile
+python toolkit.py --source "C:/Assets/character.fbx" --textures "C:/Assets/textures" --output "output/character"
+python toolkit.py --source "C:/Assets/character.fbx" --height original --output "output/original_size"
+python toolkit.py --source "C:/Assets/n_trandoshan.mdl" --output "output/trandoshan" --compile
+python toolkit.py --source "C:/Assets/n_duros.mdl" --diffuse "C:/Assets/n_duros04.tpc" --output "output/duros"
 python toolkit.py --validate "output/character"
-python toolkit.py --source "C:/Assets/character/model.glm" --first-person rodian --sdk "C:/BF2_ModTools" --output "output/character" --compile
+python toolkit.py --source "C:/Assets/character/model.glm" --first-person rodian --output "output/character" --compile
 python -m unittest discover -s tests -v
 ```
 
@@ -113,7 +113,7 @@ python -m pip install pyinstaller==6.22.3
 python tools/build_standalone.py
 ```
 
-The executable is written to `dist/SWBF2PlayerToolkit.exe`. The build excludes all game assets, local configuration, archived authoring tools and external importers.
+The executable is written to `dist/SWBF2PlayerToolkit.exe`. The build embeds the tracked BF2 reference bundle. It excludes source-game character assets, local configuration, archived authoring tools and external importers. Updating the fixed bundle is a maintainer operation; users never need Mod Tools.
 
 ## Licence
 

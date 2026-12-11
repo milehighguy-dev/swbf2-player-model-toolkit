@@ -14,4 +14,5 @@ def run():
   assert check.nodes[2].meshes[0].weights==m.weights
   assert len(check.animation)==1
   assert crc('BONE_ROOT')==crc('bone_root')
-  return dict(passed=True,version=__version__,runtime='standalone',blender=False,plugins=False)
+  from .runtime import verify
+  return dict(passed=True,version=__version__,runtime='standalone',blender=False,plugins=False,externalModToolsRequired=False,bundledReferences=verify())

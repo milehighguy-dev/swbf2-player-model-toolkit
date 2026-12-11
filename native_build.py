@@ -6,10 +6,16 @@ from porter.ucfb import fields,unpack,resources,chunk
 REQUIRED_TOOLS=('PC_ModelMunge','PC_TextureMunge','ZenAsset','binmunge')
 
 def compile_models(settings):
+ # Intermediates are private to this build and never accumulate as backups.
+ with tempfile.TemporaryDirectory(prefix='swbfport_') as stage:
+  _compile_models(settings,Path(stage))
+ report=settings.output/'native_build.json';data=json.loads(report.read_text());data['temporaryStageRemoved']=True;report.write_text(json.dumps(data,indent=2))
+
+def _compile_models(settings,stage):
  out=settings.output;report=json.loads((out/'source_validation.json').read_text())
  if not report['validated']:raise RuntimeError('Run convert and resolve source validation first')
  native=out/'compiled';native.mkdir(exist_ok=True);logs=out/'logs';logs.mkdir(exist_ok=True)
- stage=Path(tempfile.mkdtemp(prefix='swbfport_'));src=stage/'source';src.mkdir();handoff=json.loads((out/'handoff/manifest.json').read_text())
+ src=stage/'source';src.mkdir();handoff=json.loads((out/'handoff/manifest.json').read_text())
  for name in handoff['sourceFiles']:
   if Path(name).name!=name:raise ValueError('Invalid exported source filename')
   shutil.copy2(out/'msh'/name,src/name)
@@ -18,7 +24,7 @@ def compile_models(settings):
   binary=settings.bin/(tool+'.exe')
   if not binary.is_file():raise FileNotFoundError(binary)
   try:p=subprocess.run([str(binary),*map(str,args)],cwd=cwd,env=env,capture_output=True,creationflags=0x08000000 if os.name=='nt' else 0)
-  except OSError as exc:raise RuntimeError(f'{tool} could not start: {exc}. See docs/troubleshooting.md; no SDK binaries are bundled.') from exc
+  except OSError as exc:raise RuntimeError(f'{tool} could not start: {exc}. See docs/troubleshooting.md; re-extract the complete toolkit package if its bundled tools are damaged.') from exc
   log=logs/(label+'.log');log.write_bytes(p.stdout+p.stderr)
   if p.returncode:raise RuntimeError(f'{tool} failed with exit {p.returncode}: {log}')
   for path in cwd.glob('*.log'):
@@ -49,5 +55,5 @@ def compile_models(settings):
   selected=[build/(name+'.model')]+[build/(Path(t).stem+'.texture') for t in fp['textures']]
   fp_payload=b''.join(chunk(tag,b) for path in selected for tag,b in resources(unpack(path.read_bytes())))
   folder=native/'FPM';folder.mkdir(exist_ok=True);(folder/(name+'.lvl')).write_bytes(chunk(b'ucfb',fp_payload))
- (out/'native_build.json').write_text(json.dumps(dict(validatedBuild=True,stage=str(stage),models=len(list(build.glob('*.model'))),textures=len(list(build.glob('*.texture'))),skeletonBanks=bankreport['banks'],customMotionClips=0,bundleSHA256=hashlib.sha256(bundle).hexdigest(),installed=False),indent=2))
+ (out/'native_build.json').write_text(json.dumps(dict(validatedBuild=True,stage=str(stage),nativeToolFolder=str(settings.bin),models=len(list(build.glob('*.model'))),textures=len(list(build.glob('*.texture'))),skeletonBanks=bankreport['banks'],customMotionClips=0,bundleSHA256=hashlib.sha256(bundle).hexdigest(),installed=False),indent=2))
  print('Compiled resource bundle:',native/'models.lvl')

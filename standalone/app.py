@@ -14,15 +14,14 @@ class Application:
   outer=ttk.Frame(window,padding=24);outer.pack(fill='both',expand=True)
   ttk.Label(outer,text='Player Model Toolkit',style='Title.TLabel').pack(anchor='w')
   ttk.Label(outer,text='GOH · Jedi Academy · Bounty Hunter · KOTOR → Battlefront II',style='Sub.TLabel').pack(anchor='w',pady=(3,20))
-  self.source=tk.StringVar();self.sdk=tk.StringVar();self.destination=tk.StringVar(value=settings.get('destination',str(Path.home()/'Documents/SWBF2 Ports')))
+  self.source=tk.StringVar();self.destination=tk.StringVar(value=settings.get('destination',str(Path.home()/'Documents/SWBF2 Ports')))
   self.textures=tk.StringVar();self.diffuse=tk.StringVar();self.profile=tk.StringVar(value='Automatic');self.height=tk.StringVar(value='Stock BF2 height');self.first_person=tk.StringVar(value='Automatic');self.native=tk.BooleanVar(value=True)
   row=self.row(outer,'Input',self.source,self.choose_source)
   ttk.Button(row,text='Folder…',command=lambda:self.choose_folder(self.source)).pack(side='left',padx=(6,0))
   self.row(outer,'Output',self.destination,lambda:self.choose_folder(self.destination))
-  ttk.Label(outer,text='Choose a model, a source folder, or a JKA ZIP/PK3. Tools, textures and referenced files are detected automatically.',style='Sub.TLabel',wraplength=790).pack(anchor='w',pady=(8,14))
+  ttk.Label(outer,text='Choose a model, a source folder, or a JKA ZIP/PK3. BF2 references and build tools are included. Textures and source dependencies are detected automatically.',style='Sub.TLabel',wraplength=790).pack(anchor='w',pady=(8,14))
   self.advanced=ttk.LabelFrame(outer,text='Advanced options',padding=10)
   self.toggle=ttk.Button(outer,text='Show advanced options',command=self.toggle_advanced);self.toggle.pack(anchor='w',pady=(0,10))
-  self.row(self.advanced,'Mod Tools override',self.sdk,lambda:self.choose_folder(self.sdk))
   self.row(self.advanced,'Texture folder',self.textures,lambda:self.choose_folder(self.textures))
   self.row(self.advanced,'Diffuse texture',self.diffuse,self.choose_diffuse)
   for label,variable,values in [
@@ -110,11 +109,11 @@ class Application:
   if self.textures.get():options['texture_root']=self.textures.get()
   if self.diffuse.get():options['diffuse_override']=self.diffuse.get()
   if self.profile.get()!='Automatic':options['calibration_profile']=self.profile.get()
-  sdk=self.sdk.get() or None;native=None if self.native.get() else False
+  native=None if self.native.get() else False
   self.busy=True;self.result=None;self.convert_button.configure(state='disabled');self.open_button.configure(state='disabled');self.progress.start(12);self.status.set('Finding tools and source files…');self.append('Input: '+source)
   def run():
    try:
-    report=guided_convert(source,dest,sdk=sdk,compile_native=native,question=self.question,log=lambda s:self.events.put(('log',s)),**options)
+    report=guided_convert(source,dest,compile_native=native,question=self.question,log=lambda s:self.events.put(('log',s)),**options)
     self.events.put(('done',report))
    except Cancelled as exc:self.events.put(('cancelled',str(exc)))
    except Exception as exc:self.events.put(('error',(str(exc),traceback.format_exc())))

@@ -55,25 +55,6 @@ def sdk_folder(path):
   if (c/MARKER).is_file() and (c/'assets/Animations/SoldierAnimationBank/humanlz/basepose.msh').is_file():return c.resolve()
  return None
 
-def discover_sdk(source=None,explicit=None,settings=None,anchors=None):
- if explicit:
-  found=sdk_folder(explicit)
-  if not found:raise ValueError('The selected Mod Tools folder is missing the full/low infantry reference skeletons.')
-  return found
- settings=read_settings() if settings is None else settings
- candidates=[os.environ.get(k) for k in ('SWBF2_SDK','BF2_MODTOOLS','SWBF2_MODTOOLS')]+[settings.get('sdk')]
- if anchors is None:
-  anchors=[Path(sys.executable).parent,Path.cwd()]
-  if source:anchors.insert(0,Path(source).resolve().parent)
- for anchor in anchors:
-  for parent in [Path(anchor),*list(Path(anchor).parents)[:4]]:
-   candidates.extend([parent,parent/'SDK',parent/'ModTools'])
- candidates.extend([Path('C:/SWBF2_ModTools/BF2_ModTools'),Path('C:/BF2_ModTools')])
- for candidate in candidates:
-  found=sdk_folder(candidate)
-  if found:return found
- return None
-
 def path_question(callback,id,text,directory=True):
  if not ask(callback,id,text,True):raise Cancelled('The required files were not selected; nothing was converted.')
  value=ask(callback,id+'_path','Select the folder.' if directory else 'Select the file.',kind='directory' if directory else 'file')
@@ -87,14 +68,14 @@ def guided_convert(source,output,sdk=None,compile_native=None,question=None,log=
  from .convert import convert
  source=Path(source).expanduser().resolve();output=Path(output).expanduser().resolve()
  if not source.exists():raise FileNotFoundError('Input does not exist: '+str(source))
- sdk=discover_sdk(source,sdk)
- if sdk is None:
-  sdk=discover_sdk(explicit=path_question(question,'sdk','BF2 Mod Tools was not found nearby or in saved locations. Browse for your Mod Tools folder?'))
- log('Detected BF2 Mod Tools: '+str(sdk))
+ from .runtime import resolve
+ sdk,reference_data=resolve(sdk)
+ log('Using bundled BF2 references and native build tools.' if reference_data['bundled'] else 'Using developer reference override: '+str(sdk))
  if compile_native is not False:
   from native_build import REQUIRED_TOOLS
   missing=[n for n in REQUIRED_TOOLS if not (sdk/'ToolsFL/Bin'/(n+'.exe')).is_file()]
   if missing:
+   if reference_data['bundled']:raise FileNotFoundError('Bundled native utilities are missing. Extract the complete toolkit package again.')
    if not ask(question,'sources_only','Native compilers are unavailable ('+', '.join(missing)+'). Export editable model sources only?',True):raise Cancelled('Conversion cancelled.')
    compile_native=False
   else:compile_native=True
@@ -106,7 +87,7 @@ def guided_convert(source,output,sdk=None,compile_native=None,question=None,log=
   if not ask(question,'new_output','The output folder is not empty. Save this conversion in '+str(candidate)+'?',True):raise Cancelled('Existing output preserved; conversion cancelled.')
   output=candidate
  if output==source or (source.is_dir() and source in output.parents):raise ValueError('Choose an output folder outside the source folder, so future conversions do not read generated files.')
- saved=dict(sdk=sdk,destination=output.parent)
+ saved=dict(destination=output.parent)
  with ExitStack() as stack:
   original=source;preparation=None
   if source.is_file() and source.suffix.lower() in ('.zip','.pk3'):
@@ -145,6 +126,7 @@ def guided_convert(source,output,sdk=None,compile_native=None,question=None,log=
    (output/'source_preparation.json').write_text(json.dumps(preparation,indent=2),encoding='utf-8')
    if original.suffix.lower() in ('.zip','.pk3'):(output/'archive_report.json').write_text(json.dumps(preparation,indent=2),encoding='utf-8')
   report['output']=str(output)
+  report['referenceData']=reference_data
   from .convert import write_json
   write_json(output/'conversion_report.json',report)
  save_settings(**saved)

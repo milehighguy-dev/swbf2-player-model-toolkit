@@ -1,0 +1,723 @@
+{
+  "id": "bf2-pc-eb627c5542a41a80",
+  "source": "Star Wars Battlefront II (2005) PC Mod Tools, Pandemic / LucasArts",
+  "purpose": "Stable infantry skeleton, hand, motion and native-build references",
+  "files": {
+    "assets/Animations/SoldierAnimationBank/human_0/basepose.msh": {
+      "bytes": 106416,
+      "sha256": "d0af24f055da0ce0527cfbe8e78e137e6936de40b1f2352bcecde1dc1ce1ef25"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_hitfront.msh": {
+      "bytes": 11976,
+      "sha256": "1077a105cecdfb7598bc711382c7f94c63873793a2d1e6acbac2d2821292c367"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_hitleft.msh": {
+      "bytes": 11976,
+      "sha256": "0ebcd79917900482df2c3288596dc1ed1b70629ce42c42ca7d0328515b73e073"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_hitright.msh": {
+      "bytes": 11976,
+      "sha256": "11298c228d1374e3771338bb2b8e21aa53d5131b4f5d23fa226853086f6ac126"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_idle_emote_full.msh": {
+      "bytes": 74976,
+      "sha256": "c49cd1d9b1f59f131fbc30f9e184e00397ff56ae0f912cfb1e559c5688a538a1"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_idle_takeknee_lower.msh": {
+      "bytes": 74976,
+      "sha256": "b6bbdd98c700aeebe0844c09b473ebd0b92fd6ba81ac7e947af9f23443860d16"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_reload_full.msh": {
+      "bytes": 78576,
+      "sha256": "67a584b8a4c0822eadfec5123fd5080e373e507cf73938a0e0db44387d213edb"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_shoot_full.msh": {
+      "bytes": 25476,
+      "sha256": "5f1f097b955dec656409a9432316ee9407da808ff763823ef422e8951f10322f"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_turnleft.msh": {
+      "bytes": 19448,
+      "sha256": "923b352c493995b759cf06c13e941e11c0c2aeaddbae17e07ae5e071983850ba"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_turnright.msh": {
+      "bytes": 19448,
+      "sha256": "e7542f84498ba2e52fd74a739c4c183cf47b954a877c1aadfa304124d00bc4e9"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_walkbackward.msh": {
+      "bytes": 36276,
+      "sha256": "460d961d788dd6fe02be8ca8c354437573ed7d251d5f7a0bba6c911d6b64effd"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouch_walkforward.msh": {
+      "bytes": 36276,
+      "sha256": "54c226f586a765abd4780d91d3ad254bf1643799a98234d305be108942a8f88d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouchalert_idle_emote_full.msh": {
+      "bytes": 25476,
+      "sha256": "3b99e8be7124f179d411c7f6dd727b23aaee9e3cce0abe6a8beed2f6344bc51d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouchalert_walkbackward.msh": {
+      "bytes": 36276,
+      "sha256": "b4c1f652c8c5f690a02fbf418c9fd9b1a0c6ac4471b4bafc9edcf0c9941eeb10"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_crouchalert_walkforward.msh": {
+      "bytes": 36276,
+      "sha256": "4e780b0e3fe99ec823da6010544a8297b9242372093e9a4a4eec65613dfe7f80"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_deadhero_full.msh": {
+      "bytes": 38976,
+      "sha256": "5a6de5416275b9eda380b50eb93d49f4aedc4f834003b14441f484281088c836"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_death_backward.msh": {
+      "bytes": 42576,
+      "sha256": "e6eca21fcf392114358060d0f53c7771ed1834fd80e14d0685cd4f68e8c7bcf6"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_death_forward.msh": {
+      "bytes": 47076,
+      "sha256": "1e4dacb2a04d3c884044a56d84bb51bb946e9f2e642bdd59ae8402b01f1da8f3"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_death_left.msh": {
+      "bytes": 38976,
+      "sha256": "f4ee62e4c65dff568c2879eb1dc85b67777ad9774f8d91a3df2ffa2fe6a4de76"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_death_right.msh": {
+      "bytes": 42576,
+      "sha256": "935f0c60a32efc620e04adb30ce969130aaf584db7c383f5e8ffac1407afd60c"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_getupback.msh": {
+      "bytes": 58148,
+      "sha256": "24cf8a4aa8744c4dcfd2099b6c3b9a1c0bc44c5a23fabce085ce002a5d39ef31"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_getupfront.msh": {
+      "bytes": 62648,
+      "sha256": "9cf5b834fe08c42aea0582a13997c7f6101b654cf6c9083bc09c8f46303ecef0"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_hitback.msh": {
+      "bytes": 25476,
+      "sha256": "b0a20acfd2a861d1bf0a00a37d48306d690301ef1107e54d1ae406e803d215c6"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_hitfront.msh": {
+      "bytes": 25476,
+      "sha256": "001f9a564e6ed5e980a24c66384871d97689b15f2e48a3c57822603763fcc26a"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_hitleft.msh": {
+      "bytes": 25476,
+      "sha256": "3dc3d8a03f0b089b7150b9566d97015e2b06019b4619467e65e4af248d4b276d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_hitright.msh": {
+      "bytes": 25476,
+      "sha256": "8b6e5f3c27d93e160a7447effcd49d7856079a102360aea5132e9ec497901a4c"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_idle_checkweapon_full.msh": {
+      "bytes": 137076,
+      "sha256": "95c8f19afc5885e334ad923486eef85cbe858cfb1a64e1679a503fcb6a555058"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_idle_emote_full.msh": {
+      "bytes": 74976,
+      "sha256": "11cd62e6bdb5cde05fa84c9ee785981ea763119e061a6c09f0a32f89dbb4605f"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_idle_lookaround_full.msh": {
+      "bytes": 173076,
+      "sha256": "f3283a52784af0b379801f3d57cb5d869d8026194ef7eb0364d89c71356c4aeb"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_reload_full.msh": {
+      "bytes": 78576,
+      "sha256": "cb15d4b7e3645649a1e5ca72283f09d685ced37773b9f0b3652a93c2ecf98757"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_runbackward.msh": {
+      "bytes": 34476,
+      "sha256": "963a3c6009d57298cac1677dd2d922698aad99a3b732bdbf4134ea5060a56ec7"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_runforward.msh": {
+      "bytes": 28176,
+      "sha256": "5019ffdfcbff0eb523a61103637a8d81987b4ff2475aa1ac8484a0963abf51d2"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_shoot_full.msh": {
+      "bytes": 25476,
+      "sha256": "825d493c65af7510046d70d2ba3b51d0c17ba282da357978ca70988ae0253b3b"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_shoot_secondary2_full.msh": {
+      "bytes": 47976,
+      "sha256": "0bcede4e628486a8bd1985a452825d3dc039b5378b7b7cae3c184506f2b27760"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_shoot_secondary_full.msh": {
+      "bytes": 38976,
+      "sha256": "13bb0d0928e36428e14b9b8c614c78318f9d22dc1a666d1731e037f712aa9697"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_turnleft.msh": {
+      "bytes": 19448,
+      "sha256": "500e9609da7dcec62d6e4164761c325ab130c9556f3f0028e127e029289d742d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_turnright.msh": {
+      "bytes": 19448,
+      "sha256": "771ab19e07e3a3d352c108678f2bc874dbcb96bc54c6742240d2629c407ba0ee"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_stand_walkforward.msh": {
+      "bytes": 29976,
+      "sha256": "5403f5a7f380241427be6fe0c4a58023424e4a003b7d18926a8c9e12ba4eb335"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_standalert_idle_emote_full.msh": {
+      "bytes": 25476,
+      "sha256": "bed4fd52c4d1c0e2bf9c0cb67fe575f552d0ee0e9b1602c44cdbb61da6e58dba"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_standalert_runbackward.msh": {
+      "bytes": 34476,
+      "sha256": "af7fb2ca3716235be1e51191765090e9c99fa148ee902983c57b162d04862579"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_standalert_runforward.msh": {
+      "bytes": 28176,
+      "sha256": "d2c7dc3f4342b6001ac69fde995ffc8ceaf0fd84db261a6463eddbd268283919"
+    },
+    "assets/Animations/SoldierAnimationBank/human_0/human_rifle_standalert_walkforward.msh": {
+      "bytes": 29976,
+      "sha256": "0cd5a9ae3f16783c3d26cc03269e05204c54ab31f900dcb03bc50b5aa9797efc"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/basepose.msh": {
+      "bytes": 106416,
+      "sha256": "d0af24f055da0ce0527cfbe8e78e137e6936de40b1f2352bcecde1dc1ce1ef25"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_diveforward.msh": {
+      "bytes": 42576,
+      "sha256": "4f9cdebbbc53a06f8a692f1d61b3f5ebbf0f596063e3d86ab02576310f8c547b"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_fall.msh": {
+      "bytes": 11976,
+      "sha256": "d780b0754a991bb999191d5935d7e590e5f52f8fa2ca4ae7ae9419455a8f8956"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_jetpack_hover.msh": {
+      "bytes": 65976,
+      "sha256": "15533fc658f52027cf1ebd674c6608bd4266ee08a40752b7e32b03edd299046f"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_jump.msh": {
+      "bytes": 38976,
+      "sha256": "451afbfceb1cf3df04570be13ec244255e83427cc5e42269e4aa4d421314e4ce"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_landhard.msh": {
+      "bytes": 43476,
+      "sha256": "bc6f6a1f3463702b127d75920b79301170578684af68d62a71cb8283d2269d39"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_landsoft.msh": {
+      "bytes": 31776,
+      "sha256": "143797600b75ad7da454e77f75cbd3eb74d44f6e18ea435789f81e425434c965"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_sprint_full.msh": {
+      "bytes": 24576,
+      "sha256": "e42ba41f633e01bee5a842a7ecd1c5e299391f0d2f11b7793e8b313b0cc3d84c"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_bouncebacksoft.msh": {
+      "bytes": 11348,
+      "sha256": "7dd91df222be25a9277908d9c943c25d25e6c576fa287fee59342630896070b7"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_bouncefrontsoft.msh": {
+      "bytes": 11348,
+      "sha256": "61f9865e8fb59ff42460b5d1282a4b7c39c084f6a8643910c2035ed7d9355f0d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_flail.msh": {
+      "bytes": 33848,
+      "sha256": "6a7b261e0c473ef83a8549e8324910262eacc6ae6be673643f6db4c369e2cbd6"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_flyingback.msh": {
+      "bytes": 11348,
+      "sha256": "8949ea806e1cb7646248d3df1307feed3dd19a5cefb1468f170f2f1a37634a20"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_flyingfront.msh": {
+      "bytes": 11348,
+      "sha256": "5eedde743e08be32ce325f12268fa968e1404bd58ee8912a1aec5e1a09f375f9"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_flyingleft.msh": {
+      "bytes": 11348,
+      "sha256": "23ef26a026410c9d72464fed318b00c993192377b8781067c2d3ccc19f418d6f"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_flyingright.msh": {
+      "bytes": 11348,
+      "sha256": "1c0af87d732e95a4895f0e5ba84d2f6e77b22bc0508a8124cf22753dda29c5a2"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_landbacksoft.msh": {
+      "bytes": 11348,
+      "sha256": "c3e3d6df3a32f21432d0e7a53baf0e301cc2f32bd1a53161e763cd5c322608df"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_landfrontsoft.msh": {
+      "bytes": 11348,
+      "sha256": "ba04bfbbdc45cbb5e7c29cc0e77749a53da1a83e457fd343d6ea9cebdac8ac29"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_restbacksoft.msh": {
+      "bytes": 11348,
+      "sha256": "95d46e676abd33fe4d5cc66078d5ae6c133a21a8510feeef08be07ae30d571af"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_restfrontsoft.msh": {
+      "bytes": 11348,
+      "sha256": "8fe152eb0c86e4cc1c00c7c43ca3445198baa561364d22c81c505299980ee915"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_tumbleback.msh": {
+      "bytes": 40148,
+      "sha256": "0647306b0cf74be1c1b4212cd07a0dbccb1ea1eb72f50b5ef9a16bc6646eca2d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_1/human_rifle_thrown_tumblefront.msh": {
+      "bytes": 40148,
+      "sha256": "6836240f287403155bf2e9ebd938ade7c3a900a4d64b41ce97367b1e2cb154d7"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/basepose.msh": {
+      "bytes": 106416,
+      "sha256": "d0af24f055da0ce0527cfbe8e78e137e6936de40b1f2352bcecde1dc1ce1ef25"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_crouch_idle_emote.msh": {
+      "bytes": 47536,
+      "sha256": "504b23a9860815e8ad3a1ce5b3a393a644530b0f3f5ded7f7c2a21c18007520d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_crouch_reload.msh": {
+      "bytes": 87856,
+      "sha256": "9990f9200e6bc692a99e2356971a5a21e268da7a4babe49ae2ceab981a9c9115"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_crouch_shoot.msh": {
+      "bytes": 14128,
+      "sha256": "b5360abfcf99d142e0772ce713b3b9bbe6a8994f6975ac2355dcda32e1778148"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_crouch_walkbackward.msh": {
+      "bytes": 22768,
+      "sha256": "aba94a44dd6e440e3fa821ac001eae1f0624bac457f5c83c13ee291532e6593d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_crouch_walkforward.msh": {
+      "bytes": 22768,
+      "sha256": "43655ca76e9c3749e1e10cda43571d2acf7f167dfc8b7ec82cc84dcce1fcd882"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_crouchalert_idle_emote.msh": {
+      "bytes": 47536,
+      "sha256": "504b23a9860815e8ad3a1ce5b3a393a644530b0f3f5ded7f7c2a21c18007520d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_crouchalert_walkbackward.msh": {
+      "bytes": 22768,
+      "sha256": "aba94a44dd6e440e3fa821ac001eae1f0624bac457f5c83c13ee291532e6593d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_crouchalert_walkforward.msh": {
+      "bytes": 22768,
+      "sha256": "43655ca76e9c3749e1e10cda43571d2acf7f167dfc8b7ec82cc84dcce1fcd882"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_fall.msh": {
+      "bytes": 11976,
+      "sha256": "5fd5aacfa7d70297e0c7224778fc7da2d902bf81fc8d9cc524951fec00219e38"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_jump.msh": {
+      "bytes": 38976,
+      "sha256": "bd4d61f1ea93065d93ec3624b6583b8bc43132627b3845eb832cf24a3b83eec0"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_landhard.msh": {
+      "bytes": 43476,
+      "sha256": "3602a7696011c32b93006b153e06cf88a318897b0d01b29661a76af397366d24"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_landsoft.msh": {
+      "bytes": 31776,
+      "sha256": "042dd94e78e5e77b3fe3091979b3d4244b4914daf2e244e5572723893c069e6a"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_sprint.msh": {
+      "bytes": 15280,
+      "sha256": "4f77ba572dbfafd40ea77d9b6bf9787acded2bb1f21d381a580330fde69d0625"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_diveroll_forward.msh": {
+      "bytes": 38320,
+      "sha256": "22f7fb7ad4c435ba3b9284c0c123174fa21b99dd20bd1556cad8d90ff10e3814"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_idle_checkweapon_full.msh": {
+      "bytes": 137976,
+      "sha256": "b53cfa9aa83444cde159cfad6fdcb480a67eb4196ae0cb6514f7c33698c46dcb"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_idle_emote.msh": {
+      "bytes": 47536,
+      "sha256": "27cd496ad19ac1caa34cecc32f3910bd881d98ec707bfbab69d08b70bfdd57d2"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_idle_lookaround.msh": {
+      "bytes": 100176,
+      "sha256": "2d60e85dfd72721c1a66c094a122373ab51412c00a50d0be6c2505243354aba0"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_reload_full.msh": {
+      "bytes": 137976,
+      "sha256": "1739d4f74f8f401f63ae28858db5bca750ba5cc6079f90ba0e3d4e50c57398da"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_runbackward.msh": {
+      "bytes": 19888,
+      "sha256": "262a15e98bbbbedcefc03d6895b2049969e64fa7572e89f40964caf3244cb6d5"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_runforward.msh": {
+      "bytes": 17584,
+      "sha256": "94b76092eeb000b336fad128fbb409190d7fe7ad137319c46d8cb24d6075fd65"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_shoot_full.msh": {
+      "bytes": 34476,
+      "sha256": "3a7ab2b2d76a24ecbd2e750ea5e59f460cc367bec465b9f3020317e5f4e0c477"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_shoot_secondary.msh": {
+      "bytes": 24496,
+      "sha256": "e0a99c17e995e1e750c5d8566a6fb202d37c0122779924d4df1b0b6381b694ca"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_shoot_secondary2.msh": {
+      "bytes": 30256,
+      "sha256": "4f195df61e97ab1419d280096441e2ad5d5fa7149605417a3aa928bebb8b113b"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_stand_walkforward.msh": {
+      "bytes": 18736,
+      "sha256": "dd54a6f10d07350dbd194a9c7e53bf88519538ecb2b12f0b67674467318715b7"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_standalert_idle_emote.msh": {
+      "bytes": 47536,
+      "sha256": "27cd496ad19ac1caa34cecc32f3910bd881d98ec707bfbab69d08b70bfdd57d2"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_standalert_runbackward.msh": {
+      "bytes": 19888,
+      "sha256": "262a15e98bbbbedcefc03d6895b2049969e64fa7572e89f40964caf3244cb6d5"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_standalert_runforward.msh": {
+      "bytes": 17584,
+      "sha256": "94b76092eeb000b336fad128fbb409190d7fe7ad137319c46d8cb24d6075fd65"
+    },
+    "assets/Animations/SoldierAnimationBank/human_2/human_bazooka_standalert_walkforward.msh": {
+      "bytes": 18736,
+      "sha256": "dd54a6f10d07350dbd194a9c7e53bf88519538ecb2b12f0b67674467318715b7"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/basepose.msh": {
+      "bytes": 106416,
+      "sha256": "d0af24f055da0ce0527cfbe8e78e137e6936de40b1f2352bcecde1dc1ce1ef25"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_crouch_reload.msh": {
+      "bytes": 78576,
+      "sha256": "22b2a49c1d0993c79fcda49a03882d85e221e858c20fcd1b9c79e3e9ff17a991"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_crouch_shoot.msh": {
+      "bytes": 18736,
+      "sha256": "6d23e2ce7df08895d86e555a7c4013d2d4c2e5fb238556eee8911fa017972c72"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_crouch_walkforward.msh": {
+      "bytes": 22768,
+      "sha256": "ff0d1532cb09173bc18c47bcc3017823b2e0f7eaaebef369df103a10c3f30ceb"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_crouchalert_idle_emote.msh": {
+      "bytes": 15856,
+      "sha256": "a16019a73f85f32e11915480b3c83245cbd831da69f7cc0f621566d46cdd0314"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_crouchalert_walkbackward.msh": {
+      "bytes": 22768,
+      "sha256": "0379c3b3f0ccf9ca111d8694413e6505dc258c7655362adf4d81f7f555f97cb9"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_crouchalert_walkforward.msh": {
+      "bytes": 22768,
+      "sha256": "0a83e6dfe80ac17c62602e059c9fc41709f3e150a93d836ef9ffe4abe4e71964"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_jetpack_hover.msh": {
+      "bytes": 65976,
+      "sha256": "90770c643cdde7e4696738bbe04e4f213fd53f760c4a82f670f60687caa191c6"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_sprint.msh": {
+      "bytes": 24576,
+      "sha256": "fb7c1b9f611a6aef46bbc47035f4d79b6b1a1170fce75dd203c9c259dea6bf0c"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_stand_reload.msh": {
+      "bytes": 78576,
+      "sha256": "39d566c40aba7b0a5356d32ffeaa0bf52bec87968d872fab79f0cbe7d7ea6dc2"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_stand_runforward.msh": {
+      "bytes": 17584,
+      "sha256": "a3afb01f2ec2473d8118c6dfc355f262c887d7a9436595645eee4c3b2de5c288"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_stand_shoot.msh": {
+      "bytes": 17008,
+      "sha256": "a580737b836767b2c55ad93d31276226b68f9b79b8afe1542e2452adc6e2ec5d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_stand_walkforward.msh": {
+      "bytes": 18736,
+      "sha256": "10515da1346f400c32d4258ea00a10a7b2aa8add40b5763e3f7926e141a1b9b0"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_standalert_idle_emote.msh": {
+      "bytes": 15856,
+      "sha256": "7f7ae7b634658d6fab7418371fb9b031b45b5d84728b44c466ee9afa582acef9"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_standalert_runbackward.msh": {
+      "bytes": 19888,
+      "sha256": "fdad2a0402d4dabcd8591ddd5c4563e1672fb6196f80cce566b5a7fad5c1caf2"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_standalert_runforward_full.msh": {
+      "bytes": 28176,
+      "sha256": "0bdea9697cb32f691bceb8138916c12d91c49cc860e26d73450cb8ab3d1ffafe"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_pistol_standalert_walkforward_full.msh": {
+      "bytes": 29976,
+      "sha256": "5a8ea080bad42cf319fcd0bab1aa2263a0946ae2e3212ecc973a43d0d6a250df"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_crouch_idle_emote.msh": {
+      "bytes": 47536,
+      "sha256": "0e63e85f7e5959db455df3540494ebdd2a73dcb46f59e24827597237653f5e45"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_crouch_shoot.msh": {
+      "bytes": 29976,
+      "sha256": "b890585fcb13a2f51c468f622b119e550e8a390f138c9ae43f6094f1aeab8d50"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_crouch_walkbackward.msh": {
+      "bytes": 22768,
+      "sha256": "f1fff2af94b72d31cb4d5081f3afb3477de99240d9cd7ad7f83b8a641698397c"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_crouch_walkforward.msh": {
+      "bytes": 22768,
+      "sha256": "e8d9a9dbddf0584233fe02873e82238a2207339482dc5b34b219abc31fe51c4d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_diveforward.msh": {
+      "bytes": 32808,
+      "sha256": "6968d195f29a45c6fa80c29cc8843b7943863da9e51cc568d37f2fd79025fe0e"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_fall.msh": {
+      "bytes": 11976,
+      "sha256": "9e6b85f2f778b92c08f7e7e0b7a86436f098fbbaae273099d71a6d2f1953743e"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_jump.msh": {
+      "bytes": 38976,
+      "sha256": "6079d87834d625433fe9c197f5db3401498172462692765e9bb09149628fc685"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_jumpfall.msh": {
+      "bytes": 35376,
+      "sha256": "b53bcf3621e2ba5322f1c897a73ab0c890a6f13d08034f7eb01f49da0c2e34d4"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_landhard.msh": {
+      "bytes": 43476,
+      "sha256": "740c4e376d59a9923c898756153b4d9bc3b3b4ec5bc7143228cbec369f7f6b43"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_landsoft.msh": {
+      "bytes": 29976,
+      "sha256": "80beef17e4162f18308792d9a71b2efa9958aedc4a9f149147ea8e2c4376acfc"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_sprint.msh": {
+      "bytes": 24576,
+      "sha256": "fb7c1b9f611a6aef46bbc47035f4d79b6b1a1170fce75dd203c9c259dea6bf0c"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_idle_checkweapon_full.msh": {
+      "bytes": 119076,
+      "sha256": "c29c54263a6c088a995806fed629d3a0e3e996dbbafda7e34d8f08f51f850703"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_idle_emote.msh": {
+      "bytes": 47536,
+      "sha256": "49c980481aa17f78b96601f99d7e06536079ac0c31605e12654a7c4345c9bbbd"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_idle_lookaround.msh": {
+      "bytes": 173076,
+      "sha256": "8670b00bb211dbfcbeb6765670736034f5a0320f705ab388678240f292b8ccc7"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_runbackward.msh": {
+      "bytes": 19888,
+      "sha256": "d0d6ee46a89d7a46d21ebc5cdbda4458a1f83e0506808d450b2c612a5b6e08a4"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_runforward.msh": {
+      "bytes": 17584,
+      "sha256": "62bfff5e41e5a47b4eb76d09462ab1fa8a43aff5871c6b07ee5f2d3dbdf001e1"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_shoot.msh": {
+      "bytes": 27276,
+      "sha256": "92e4ca231bff65c4f04c0e15f40f7bed7aefe5920d3e64cdbcc60ee3bd69f808"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_shoot_secondary.msh": {
+      "bytes": 24496,
+      "sha256": "e33abc7d78d8a216f380a0e1115a8112dd4ef95339a48147a8f272d970009321"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_shoot_secondary2.msh": {
+      "bytes": 30256,
+      "sha256": "78b2e4f74bea956d44dc4a4c4c6cb389bc67aa579d4b0a6851fc814aa28ef8af"
+    },
+    "assets/Animations/SoldierAnimationBank/human_3/human_tool_stand_walkforward.msh": {
+      "bytes": 18736,
+      "sha256": "7a45de6349552bd37247eab7c285815f5d28069d46962e1683e9263ec9c34958"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/basepose.msh": {
+      "bytes": 106416,
+      "sha256": "d0af24f055da0ce0527cfbe8e78e137e6936de40b1f2352bcecde1dc1ce1ef25"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_barc_9pose.msh": {
+      "bytes": 19176,
+      "sha256": "0265b53b5b3c2eab209fa19ff7b17f944575034c1837a3cc512004710b7ea106"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_choking.msh": {
+      "bytes": 52476,
+      "sha256": "436b91d8fa37283d9e2cf8fcaf1d7d8e91835ee069a94cfcea56d7d81a89eac5"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_dishcannon_9pose.msh": {
+      "bytes": 19176,
+      "sha256": "fccf6f6eaa5bd57fb28f25d1601f9687f3a2c3210478d4219c0ff706790868e6"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_drive.msh": {
+      "bytes": 11348,
+      "sha256": "0fa3ca908176b89332ed0ee0e2f9c1e30cf45ec8a2a02a765ecab2b956f51aed"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_drive_1manatst.msh": {
+      "bytes": 11976,
+      "sha256": "fb514f706f9ed38cc5a8a8141aa8ecdecb627e2007fac88ced475a62e3c7c7bc"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_drivesnowspeeder.msh": {
+      "bytes": 13488,
+      "sha256": "a31e748d203053655f11bb1f9bc52bfbd74451fbaa287d79555f790104b7b10c"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_drivesnowspeedergunner.msh": {
+      "bytes": 11976,
+      "sha256": "384692f5b869a7ef130439093f5e7fd4e473d40cc2e9ab5ec5c7c2a5d6de9459"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_gallop.msh": {
+      "bytes": 29976,
+      "sha256": "29da2a2976b9c7197cb2c677a74ff80396b9816d9d03ed3b8610fd01b7848043"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_man_gun.msh": {
+      "bytes": 12248,
+      "sha256": "3feb845eed6a06b8d8340b637786eeb32ff1272ac2371b84f96847168f7e3461"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_man_minigun.msh": {
+      "bytes": 12876,
+      "sha256": "90ad70eec530950a0562b51a90b1bc22b524335effd12a9c1a15583034cb7bbc"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_attack1a.msh": {
+      "bytes": 47976,
+      "sha256": "abe35d6a6633a1eff0d4655b30cef44a1771d40904077909cd68fe513dede396"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_attack1b.msh": {
+      "bytes": 43476,
+      "sha256": "b35174319ed931c32bbe986a1a624f6df705d68325d2bef9962f6314adcfd87a"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_block_front1.msh": {
+      "bytes": 11976,
+      "sha256": "4a1977f86ad6a31da66f741e0269e70100555a16d9caf626b14c7b66b49c2068"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_block_front2.msh": {
+      "bytes": 11976,
+      "sha256": "03c6f83e96744c9ef1b0781c02ceca31b1fa75858a1ba9cb7a528f2e0d4cdf7e"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_block_left1.msh": {
+      "bytes": 11976,
+      "sha256": "0ac5847eb9ecd50df4d44d474e6473f2c4df52639e82c4b90e814d1db1443f74"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_block_left2.msh": {
+      "bytes": 11976,
+      "sha256": "1fe4d45d10bf01e95d563b42a32462453ca0b5470d291503cd9f0518636b29a1"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_block_rear1.msh": {
+      "bytes": 11976,
+      "sha256": "c2e7322b95c9c45a24f78598e120f7be1a1600279ba7082418a450cb0d257feb"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_block_rear2.msh": {
+      "bytes": 11976,
+      "sha256": "8bd4b34453fd0528be3093fc43da29eb36115a8617609f04a923f3189fa32654"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_block_right1.msh": {
+      "bytes": 11976,
+      "sha256": "d89a6b467ceb646b1e6e951c954a8e339c0724ceda90e5a7b623cd94b65ec9f0"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_melee_stand_block_right2.msh": {
+      "bytes": 11976,
+      "sha256": "88d57a2baacf1aa378f3b53b58519e65ff98cd4f7358cce7f22a2d5bdf6ada68"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_minigun_9pose.msh": {
+      "bytes": 19176,
+      "sha256": "a00f819d894f7951ce616e3895c75ad2a9755b098c0d66af6c47e654e09446d9"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_observeinstruments.msh": {
+      "bytes": 416976,
+      "sha256": "1055d61830ea9056003624b939b290a9e459ec5a23717007b9d883f6c9fe9236"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_ride.msh": {
+      "bytes": 65976,
+      "sha256": "c15766c11764f6ddd23fdc9ed4c0549a51cf0769501471521db87a838be200dd"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_ride_shoot.msh": {
+      "bytes": 25476,
+      "sha256": "aae2310b2a060af765d109afb5fd726ba60cbe45f55ecf7355c55872278a1b17"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_speederbike_9pose.msh": {
+      "bytes": 19176,
+      "sha256": "5aa2815d889bfaf05f729bc81a5f841abf0deca63f14d4cd091bd8f19af538f7"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_speederbike_sit.msh": {
+      "bytes": 12876,
+      "sha256": "170a4aff8da35f78f04708ddcd9453191a32f95a30512dc2311ed30589e21e0d"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_standing.msh": {
+      "bytes": 11976,
+      "sha256": "e208a2b2f5c79436730a0399dfc4ede5498fb2c021ce2aea03cc00d1d4374706"
+    },
+    "assets/Animations/SoldierAnimationBank/human_4/human_stap_ride.msh": {
+      "bytes": 11976,
+      "sha256": "78570044aa91a62ccd10ed566ecf1f136bf2b66ef971cc28c9579359bee2dd8d"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/basepose.msh": {
+      "bytes": 4676,
+      "sha256": "63ee2d3389d0de3421031d0cc71d49baabe19ad35e549fee005be49e0552a16b"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_barc_9pose.msh": {
+      "bytes": 7224,
+      "sha256": "a62148d108efa0390eb73d674a6d02e11ec613701470dcbb41cac07707085c2b"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_drive.msh": {
+      "bytes": 4172,
+      "sha256": "8e12f9094d650e83f93afddf7b7200549e452ff712f63e953c84a345656a7c40"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_drive_1manatst.msh": {
+      "bytes": 3696,
+      "sha256": "7cb7804338fd9c5f34d0e8b6dd90af8c0714011405bb95bde6823bbcf75cff29"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_ride.msh": {
+      "bytes": 34412,
+      "sha256": "db6b8d4dbfef55a5e21ada84ee10d19250041fc028fc485a0cb996c3f86ffba2"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_rifle_crouch_idle_emote.msh": {
+      "bytes": 3124,
+      "sha256": "3a50ce9da4c8074984f91c4df36f620159fe9cebb0d660f7001e99ac42ec4992"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_rifle_crouch_idle_takeknee.msh": {
+      "bytes": 3696,
+      "sha256": "68ddeb4ce81be1c2f1c1adb66ac1fc5b6f99c113606e77871968071792df19b0"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_rifle_diveforward.msh": {
+      "bytes": 3700,
+      "sha256": "4fbf8c5ae81c52d5307733013ed51b71b6197d475baaa1a8c6b7ee5c2b83a440"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_rifle_jetpack_hover.msh": {
+      "bytes": 3124,
+      "sha256": "96b90cff79957c4365139e5ad331d2687ebba8eeeb5a93f0649fa179e30909f5"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_rifle_stand_death_backward.msh": {
+      "bytes": 21308,
+      "sha256": "ec734a3cbac58c0817dc5bc455e601ba29b4e53e6a041a76f8969240f1c0d491"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_rifle_stand_idle_emote.msh": {
+      "bytes": 39452,
+      "sha256": "091cbc8e9331fc6780aa01b82da5d5baa594493d57aa2ab44fb75fe00aa05631"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_rifle_stand_runforward.msh": {
+      "bytes": 11764,
+      "sha256": "a43c5daa2e39536e0381a5c9a27b4b60db93abecbd6329ae838c35b6e97a1e81"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_rifle_thrown_flail.msh": {
+      "bytes": 4172,
+      "sha256": "90ff0ed8a1f27e67d9f4375383b0f9d19da5e9746eeddf03e760227ea44789fd"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_speederbike_9pose.msh": {
+      "bytes": 3696,
+      "sha256": "eaf3596c8d2362664520fb656b3237af931bc9caa0dd55a6953ec42c17c1f4ab"
+    },
+    "assets/Animations/SoldierAnimationBank/humanlz/humanlz_stap_ride.msh": {
+      "bytes": 11976,
+      "sha256": "78570044aa91a62ccd10ed566ecf1f136bf2b66ef971cc28c9579359bee2dd8d"
+    },
+    "assets/sides/IMP/msh/imp_inf_stormtrooper.msh": {
+      "bytes": 167488,
+      "sha256": "1200e76475bf88113c9a6c480f8f73400d1a96f7302be5c47ad59c53c316d18b"
+    },
+    "assets/sides/all/msh/PC/all_1st_trooper.msh": {
+      "bytes": 57176,
+      "sha256": "9f5298cc9fda1e7abd6e8ba084611aa204195ee0d65de0ea8ee07ba7e867b248"
+    },
+    "ToolsFL/Bin/PC_ModelMunge.exe": {
+      "bytes": 253952,
+      "sha256": "c34eb106fcd7f36510d9b742f9a8c9e44b0d16243bb44cc1d7c31fec79bc5c6f"
+    },
+    "ToolsFL/Bin/PC_TextureMunge.exe": {
+      "bytes": 331776,
+      "sha256": "40d1a3086f8eaac5d27b2210913f3435b813af87611099b01cd7a4422b9c1c40"
+    },
+    "ToolsFL/Bin/ZenAsset.exe": {
+      "bytes": 217088,
+      "sha256": "0ce0bba0a807d2200cc4393b0da6b3cfb7de0b887fb88589281670f6c0f0a88c"
+    },
+    "ToolsFL/Bin/binmunge.exe": {
+      "bytes": 86016,
+      "sha256": "2d0d1c262f57cab31610021372616030523fd4821b43f037d4e7b4a8e010e3aa"
+    }
+  }
+}

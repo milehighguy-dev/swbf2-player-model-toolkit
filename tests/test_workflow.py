@@ -3,7 +3,7 @@ import io,json,tempfile,unittest
 from contextlib import redirect_stderr,redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
-from standalone.workflow import discover_sdk,select_model,NeedsInput,Cancelled,guided_convert,MARKER
+from standalone.workflow import select_model,NeedsInput,Cancelled,guided_convert,MARKER
 from standalone.archive import prepared_jka_input
 from test_archive import glm,archive,self_contained
 from toolkit import main
@@ -23,18 +23,15 @@ class WorkflowTests(unittest.TestCase):
   for target in ('standalone.workflow.read_settings','standalone.archive.discover_jka'):
    p=patch(target,return_value={} if target.endswith('read_settings') else None);p.start();self.addCleanup(p.stop)
 
- def test_sdk_relative_to_input_and_parent_wrapper(self):
+ def test_default_uses_bundle_and_ignores_old_sdk_preferences(self):
   with tempfile.TemporaryDirectory() as tmp:
-   root=Path(tmp);expected=sdk(root/'BF2_ModTools');asset=root/'characters/pirate';asset.mkdir(parents=True)
-   with patch.dict('os.environ',{'SWBF2_SDK':'','BF2_MODTOOLS':'','SWBF2_MODTOOLS':''}):
-    self.assertEqual(discover_sdk(settings={},anchors=[asset]),expected.resolve())
-   self.assertEqual(discover_sdk(explicit=root),expected.resolve())
-
- def test_invalid_saved_sdk_is_skipped(self):
-  with tempfile.TemporaryDirectory() as tmp:
-   root=Path(tmp);expected=sdk(root/'SDK/BF2_ModTools')
-   with patch.dict('os.environ',{'SWBF2_SDK':'','BF2_MODTOOLS':'','SWBF2_MODTOOLS':''}):
-    self.assertEqual(discover_sdk(settings={'sdk':str(root/'missing')},anchors=[root]),expected.resolve())
+   root=Path(tmp);source=root/'sample.fbx';source.touch();output=root/'out'
+   def fake(source,reference,output,**opts):
+    from standalone.runtime import bundled_root
+    self.assertEqual(reference,bundled_root());output.mkdir();return {'compile':opts['compile_native']}
+   with patch('standalone.workflow.read_settings',return_value={'sdk':'missing old SDK'}),patch('standalone.convert.convert',side_effect=fake),patch('standalone.workflow.save_settings'),patch.dict('os.environ',{'SWBF2_SDK':'missing','BF2_MODTOOLS':'missing'}):
+    report=guided_convert(source,output,question=lambda q:self.fail('Unexpected setup question: '+q['text']),log=lambda _:None)
+   self.assertTrue(report['referenceData']['bundled']);self.assertTrue(report['compile'])
 
  def test_multiple_characters_are_yes_no_and_rejecting_all_cancels(self):
   root=Path('assets');models=[root/'b/model.glm',root/'a/model.glm'];questions=[]
@@ -76,12 +73,12 @@ class WorkflowTests(unittest.TestCase):
     report=guided_convert(source,output,sdk=sdkroot,question=lambda q:True,log=lambda _:None)
    self.assertEqual((output/'keep.txt').read_text(),'keep');self.assertTrue(report['compile']);self.assertEqual(Path(report['output']),output/'sample')
 
- def test_no_output_written_when_question_or_cancel_is_pending(self):
+ def test_missing_bundle_stops_without_writing_output_or_requesting_sdk(self):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);source=root/'sample.fbx';source.touch();out=root/'result'
-   with patch('standalone.workflow.discover_sdk',return_value=None),self.assertRaises(NeedsInput):guided_convert(source,out,log=lambda _:None)
+   with patch('standalone.runtime.resolve',side_effect=FileNotFoundError('Bundled references missing')),self.assertRaisesRegex(FileNotFoundError,'Bundled references'):guided_convert(source,out,log=lambda _:None)
    self.assertFalse(out.exists())
-   with patch('standalone.workflow.discover_sdk',return_value=None),self.assertRaises(Cancelled):guided_convert(source,out,question=lambda q:False,log=lambda _:None)
+   with patch('standalone.runtime.resolve',side_effect=FileNotFoundError('Bundled references missing')),self.assertRaises(FileNotFoundError):guided_convert(source,out,question=lambda q:False,log=lambda _:None)
    self.assertFalse(out.exists())
 
  def test_missing_compilers_offer_editable_sources(self):

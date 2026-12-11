@@ -1,5 +1,12 @@
 # Troubleshooting
 
+## Bundled references or tools are missing
+
+Use the complete portable package. BF2 skeletons, fitting/validation motions, hand references and native build utilities are bundled; a Mod Tools installation is not needed and old SDK preferences are ignored. If a bundled-file integrity check fails, re-extract the package. `--self-test` checks the reference manifest as well as the converter runtime.
+
+The importer-module sections below describe the archived Blender workflow, not standalone setup.
+
+
 ## Missing importer modules
 
 Set `dependencies.msh` to the actual `io_scene_swbf_msh` package directory, `dependencies.jka` to the actual `jediacademy` package directory, and `dependencies.swbh` to the SWBH Art Tools repository containing `swbh_character_rig.py`. The launcher adds their parent/module directories to Blender's import path. The toolkit does not install third-party plugins automatically.
@@ -18,7 +25,7 @@ See [calibration](calibration.md). Calibration presets are measured starting val
 
 ## Native compiler cannot start
 
-On some Windows setups the old SDK executables fail before reading input, including an `Illegal System DLL Relocation` startup error. This is distinct from errors in an MSH. Try running the command from a normal local PowerShell session with the same SDK and short temporary paths. Do not patch system DLLs or disable persistent security settings. If your execution host restricts legacy compiler startup, use its supported local-execution approval mechanism.
+On some Windows setups the old SDK executables fail before reading input, including an `Illegal System DLL Relocation` startup error. This is distinct from errors in an MSH. Try running the command from a normal local PowerShell session with the bundled utilities and short temporary paths. Do not patch system DLLs or disable persistent security settings. If your execution host restricts legacy compiler startup, use its supported local-execution approval mechanism.
 
 ## Compiler warnings
 

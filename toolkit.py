@@ -10,7 +10,7 @@ def main(argv=None):
  p.add_argument('input_path',nargs='?',type=Path,help='Input model, JKA download, or source folder')
  p.add_argument('output_path',nargs='?',type=Path,help='Destination folder')
  p.add_argument('--source','--input',type=Path,help='Original FBX/GLM/BIN/MDL, JKA ZIP/PK3, or source folder')
- p.add_argument('--sdk',type=Path,help='BF2_ModTools folder containing assets and ToolsFL')
+ p.add_argument('--sdk',type=Path,help=argparse.SUPPRESS)
  p.add_argument('--output',type=Path,help='New or empty destination folder')
  p.add_argument('--name',help='Output character name')
  p.add_argument('--textures',type=Path,help='Optional extracted texture folder')

@@ -11,9 +11,9 @@ The standalone application uses native binary readers and a direct MSH writer. I
 | SWBH Art Tools | [milehighguy-dev/swbh-art-tools](https://github.com/milehighguy-dev/swbh-art-tools) | Header-driven BIN, source skeleton, materials and animation-reference import |
 | KotorBlender | seedhartha and contributors / [repository](https://github.com/seedhartha/kotorblender) | PC MDL/MDX/TPC binary layout reference; source headers GPL-2.0-or-later, project manifest GPL-3.0-or-later. No plugin modules are bundled. |
 | Blender | Blender Foundation and contributors | Background authoring runtime and bundled FBX importer |
-| Battlefront II PC Mod Tools | Pandemic / LucasArts | Local reference skeletons, stock animation sources and native compilers |
+| Battlefront II PC Mod Tools reference subset | Pandemic / LucasArts | Bundled fixed infantry skeletons/motion references, hand/FPM references and four native PC resource-building utilities; see `resources/bf2/NOTICES.md` and its hash manifest |
 
-No SDK binaries, stock skeleton/animation files, source-game assets, textures or sound recordings are included. Generated or extracted game content is outside this source-code licence. Obtain any rights or permissions needed for assets you use or redistribute; this repository does not grant them.
+The explicitly listed BF2 reference subset is included in the repository and portable executable. Its upstream ownership is separate from the converter licence. No source-game character assets, textures or sound recordings are included. Generated or extracted game content is outside this source-code licence. Obtain any rights or permissions needed for assets you use or redistribute; this repository does not grant them.
 
 ## Bundled standalone runtime
 

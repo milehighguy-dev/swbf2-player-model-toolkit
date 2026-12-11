@@ -1,5 +1,13 @@
 # Changes
 
+## 2.8.0 - 2026-12-11
+
+- Remove the external BF2 Mod Tools requirement from normal conversion. Track a fixed 179-file reference bundle (7.47 MB) containing stock skeleton/motion and hand references plus the four native PC build utilities, and embed it in the portable executable.
+- Remove the SDK field and automatic SDK discovery. Ignore old SDK preferences/environment variables; validate bundled file hashes before conversion. Standalone output validation also uses the bundled motions.
+- Retain a hidden explicit developer override for compatibility comparisons. Input models and their source-game dependencies remain user-supplied.
+- Automatically remove native compiler staging folders after success or failure while retaining output and compiler logs.
+
+
 ## 2.7.2 - 2026-12-11
 
 - Add the missing Bounty Hunter PC archive step: BunyUtil from Bounty Hunter Mod Loader extracts data.buny/data_1.buny before BIN conversion. Link the verified Nexus Mods download and show extraction instructions in the app and documentation. Keep optional SWBH Blender tools separate from archive extraction.

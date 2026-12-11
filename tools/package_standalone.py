@@ -18,12 +18,12 @@ def package():
  runtime=Path(sys.base_prefix)
  for file in [runtime/'LICENSE.txt',runtime/'tcl/tcl8.6/license.terms',runtime/'tcl/tk8.6/license.terms']:
   if file.is_file():notices['third_party_licenses/python/'+file.parent.name+'_'+file.name]=file
- entries={'SWBF2PlayerToolkit.exe':exe,'README.md':ROOT/'README.md','LICENSE':ROOT/'LICENSE','THIRD_PARTY_NOTICES.md':ROOT/'THIRD_PARTY_NOTICES.md',**notices}
+ entries={'SWBF2PlayerToolkit.exe':exe,'README.md':ROOT/'README.md','LICENSE':ROOT/'LICENSE','THIRD_PARTY_NOTICES.md':ROOT/'THIRD_PARTY_NOTICES.md','BF2_REFERENCE_NOTICES.md':ROOT/'resources/bf2/NOTICES.md','bf2_reference_manifest.json':ROOT/'resources/bf2/manifest.json',**notices}
  entries.update({'docs/'+p.name:p for p in (ROOT/'docs').glob('*.md')})
  with zipfile.ZipFile(destination,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
   for name,path in sorted(entries.items()):archive.write(path,name)
  digest=hashlib.sha256(destination.read_bytes()).hexdigest();destination.with_suffix('.zip.sha256').write_text(digest+'  '+destination.name+'\n')
- (ROOT/'dist/package_manifest.json').write_text(json.dumps(dict(version=__version__,files=sorted(entries),zipSHA256=digest,gameAssetsIncluded=False,blenderIncluded=False),indent=2))
+ (ROOT/'dist/package_manifest.json').write_text(json.dumps(dict(version=__version__,files=sorted(entries),zipSHA256=digest,bf2ReferenceBundleIncluded=True,nativeBuildUtilitiesIncluded=True,sourceGameAssetsIncluded=False,blenderIncluded=False),indent=2))
  print(destination);print('Bytes:',destination.stat().st_size);print('SHA256:',digest)
  return destination
 

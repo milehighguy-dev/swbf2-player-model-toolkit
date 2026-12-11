@@ -29,3 +29,5 @@ __pycache__/
 *.class
 *.log
 .venv/
+# Deliberately bundled, hash-manifested BF2 conversion references/utilities.
+!resources/bf2/**/*.msh

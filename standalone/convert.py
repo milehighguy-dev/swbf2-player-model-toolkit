@@ -91,7 +91,14 @@ def skeleton_bank_name(unit,suffix,bind,low):
  return 'p'+digest.hexdigest()[:10]
 
 
-def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=print,**options):
+def convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=False,log=print,**options):
+ # New callers can use convert(input, output) or output=...; retain the old
+ # three-positional form only for developer comparisons of reference data.
+ if output is None:output=sdk;sdk=None
+ if output is None:raise ValueError('Choose an output folder')
+ if sdk is None:
+  from .runtime import resolve
+  sdk,_=resolve()
  if Path(source).is_dir() or Path(source).suffix.lower() in ('.zip','.pk3'):
   from .archive import prepared_jka_input
   original=Path(source).resolve();selection=options.pop('archive_model',None);game=options.pop('jka_game',None)
@@ -174,7 +181,7 @@ SkeletonLowRes = "{bank}lz"
  else:report['firstPerson']=dict(exported=False,reason='No matching calibrated preset was selected')
  (output/'handoff'/(key+'.properties')).write_text(properties)
  (output/'req'/(key+'.req')).write_text('ucft\n{\n REQN\n {\n  "model"\n  "'+unit+'"\n  "'+unit+'_low1"\n }\n}\n')
- report.update(materials=material_report,sourceGame=src.metadata['game'],sourceMetadata=src.metadata,source=str(source),referenceSDK=str(sdk),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',groundContact=dict(high=ground_high,low=ground_low),nativeRootScale=1.,skeletonBank=bank,installed=False,blenderRequired=False)
+ report.update(materials=material_report,sourceGame=src.metadata['game'],sourceMetadata=src.metadata,source=str(source),referenceRoot=str(sdk),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',groundContact=dict(high=ground_high,low=ground_low),nativeRootScale=1.,skeletonBank=bank,installed=False,blenderRequired=False)
  write_json(output/'conversion_report.json',report);write_json(output/'source_validation.json',dict(validated=True,highTriangles=highcount,lowTriangles=lowcount,maxInfluences=3,proportionsPreserved=report['maximumBoneLengthErrorMeters']<1e-5))
  write_json(output/'animation_report.json',dict(banks=banks,clips=[],customMotionClips=0))
  write_json(output/'handoff/manifest.json',dict(units=[dict(key=key,models=models)],sourceFiles=sorted(p.name for p in folder.iterdir()),installed=False))

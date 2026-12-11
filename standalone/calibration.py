@@ -107,7 +107,7 @@ def calibrate(rig,rest,meshes,source,inverse,fits):
  high=[m for m in meshes if m.lod==0]
  from .msh import read
  reference=rig.root.parents[1]/'sides/IMP/msh/imp_inf_stormtrooper.msh'
- if not reference.exists():raise FileNotFoundError('SDK stormtrooper hand reference is required for native attachment conventions')
+ if not reference.exists():raise FileNotFoundError('Bundled stock hand reference is missing; extract the complete toolkit package again')
  stock=read(reference);sw=stock.worlds();sm=[m for n in stock.nodes if n.kind==1 and not n.hidden for m in n.meshes]
  for side in ('l','r'):
   hand=f'bone_{side}_hand';hp='hp_weapons' if side=='r' else 'hp_weapons_l';native,count=palm_center(sm,sw,hand)
