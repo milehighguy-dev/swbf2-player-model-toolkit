@@ -36,6 +36,8 @@ Existing material profiles may explicitly supply `normalMap`, `heightMap`, `envi
 
 BF2 cubemaps use the SDK's 4×3 horizontal cross (`+Y` above `-X,+Z,+X,-Z`, with `-Y` below). Six-face TPC or vertical strip inputs use Direct3D face order `+X,-X,+Y,-Y,+Z,-Z`. Supported DDS cubemaps include DXT1/3/5 and ordinary RGB(A). Sphere maps from JKA/SWBH are resampled into a cubemap, which approximates their original view-dependent projection. Explicit latitude/longitude maps can also be resampled. Unknown layouts are reported and omitted.
 
+Bounty Hunter sphere maps use the traced negative UV-V convention converted to positive image-row Y, matching the earlier game-tested conversion. They export 256-pixel cubemap faces with bilinear sampling. The image-row convention is source metadata, independent of character identity; it does not flip the diffuse texture or change JKA's projection convention.
+
 No arbitrary Unity, Raven or proprietary shader program can be reproduced exactly with BF2's fixed material combinations. In particular, opacity and gloss compete for diffuse alpha when no normal map is available; the converter preserves transparency and reports the uniform-specular fallback. Optional maps that were not extracted cannot be recovered from a diffuse texture. Reports distinguish supported translations from approximations and missing data.
 
 ## References and checks

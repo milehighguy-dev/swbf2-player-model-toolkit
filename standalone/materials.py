@@ -27,19 +27,25 @@ def cross(faces):
  for im,(x,y) in zip(faces,[(2,1),(0,1),(1,0),(1,2),(1,1),(3,1)]):out.paste(im,(x*n,y*n))
  return out
 
-def environment(path,layout='auto'):
+def environment(path,layout='auto',image_y_sign=-1,face_size=None):
  im=image(path,True);w,h=im.size
  if w*3==h*4:return im,'horizontal cross'
  if h==6*w:return cross([im.crop((0,i*w,w,(i+1)*w)) for i in range(6)]),'six-face strip'
  if layout not in ['sphere','latlong']:raise ValueError('Unknown environment layout; supply a 4x3 cross or explicit sphere/latlong metadata')
- n=min(256,max(16,2**int(np.log2(max(16,min(w,h)//2)))));a=np.asarray(im);faces=[];t=(np.arange(n)+.5)*2/n-1;u,v=np.meshgrid(t,t)
+ n=int(face_size) if face_size is not None else min(256,max(16,2**int(np.log2(max(16,min(w,h)//2)))))
+ if not 16<=n<=1024 or n&(n-1):raise ValueError('Environment face size must be a power of two from 16 to 1024')
+ a=np.asarray(im);faces=[];t=(np.arange(n)+.5)*2/n-1;u,v=np.meshgrid(t,t)
  vectors=[(np.ones_like(u),-v,-u),(-np.ones_like(u),-v,u),(u,np.ones_like(u),v),(u,-np.ones_like(u),-v),(u,-v,np.ones_like(u)),(-u,-v,-np.ones_like(u))]
  for x,y,z in vectors:
   length=np.sqrt(x*x+y*y+z*z);x,y,z=x/length,y/length,z/length
   if layout=='latlong':s=np.arctan2(x,z)/(2*np.pi)+.5;t=np.arccos(np.clip(y,-1,1))/np.pi
   else:
-   d=np.sqrt(np.maximum(2*(z+1),1e-12));s=.5+x/(2*d);t=.5-y/(2*d)
-  ix=np.clip((s*w).astype(int),0,w-1);iy=np.clip((t*h).astype(int),0,h-1);faces.append(Image.fromarray(a[iy,ix]))
+   d=np.sqrt(np.maximum(2*(z+1),1e-12));s=.5+x/(2*d);t=.5+image_y_sign*y/(2*d)
+  # Texture coordinates name texel centres. Bilinear reconstruction avoids
+  # faceted reflection bands when a small source sphere map is reprojected.
+  px=np.clip(s*w-.5,0,w-1);py=np.clip(t*h-.5,0,h-1);ix=px.astype(int);iy=py.astype(int);jx=np.minimum(ix+1,w-1);jy=np.minimum(iy+1,h-1);fx=(px-ix)[...,None];fy=(py-iy)[...,None]
+  pixels=(a[iy,ix]*(1-fx)+a[iy,jx]*fx)*(1-fy)+(a[jy,ix]*(1-fx)+a[jy,jx]*fx)*fy
+  faces.append(Image.fromarray(np.rint(pixels).astype(np.uint8)))
  return cross(faces),layout+' resampled to cubemap'
 
 def channel(path,size,which='r'):
@@ -87,7 +93,7 @@ def prepare(materials,folder,prefix):
    p=e.get('normalMap') or e['heightMap'];normal=normal_image(p,e,size,not e.get('normalMap'));used.append('normal map' if e.get('normalMap') else 'height-to-normal map')
   if e.get('environmentMap'):
    try:
-    envim,method=environment(e['environmentMap'],e.get('environmentLayout','auto'));env=save(envim,'env','-cubemap -format a8r8g8b8');used.append('environment reflection ('+method+')')
+    envim,method=environment(e['environmentMap'],e.get('environmentLayout','auto'),e.get('environmentImageYSign',-1),e.get('environmentFaceSize'));env=save(envim,'env','-cubemap -format a8r8g8b8');used.append('environment reflection ('+method+')')
    except ValueError as exc:warnings.append('Environment map not exported: '+str(exc))
   spec=bool(e.get('specular') or gloss is not None or env)
   if spec:flags|=128

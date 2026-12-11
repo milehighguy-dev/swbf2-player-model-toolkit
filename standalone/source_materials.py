@@ -113,7 +113,9 @@ def bh_effects(root,texture_name,material_type):
  text=mat.read_text(errors='replace') if mat else '';match=re.search(r'EnvironmentMap:\s*(\S+)',text)
  if material_type in (2,3):
   reference=texture_name if material_type==2 else match[1] if match else None
-  e.update(environmentMap=resolve(root,reference,warnings),environmentLayout='sphere',specular=True,glossFromDiffuseAlpha=material_type==3,invertGloss=material_type==3)
+  # The traced shader uses negative Blender UV V. Image rows run the other
+  # way, hence positive image Y here (also matches the game-tested BH port).
+  e.update(environmentMap=resolve(root,reference,warnings),environmentLayout='sphere',environmentImageYSign=1,environmentFaceSize=256,specular=True,glossFromDiffuseAlpha=material_type==3,invertGloss=material_type==3)
   if material_type==2:e['diffuseFromEnvironment']=True
   warnings.append('SWBH sphere reflection approximated by BF2 cubemap; vertex colour modulation not reproduced')
  if material_type in (6,8,9,10,11):

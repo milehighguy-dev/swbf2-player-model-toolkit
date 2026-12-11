@@ -53,6 +53,17 @@ class MaterialTests(unittest.TestCase):
    root=Path(tmp);self.images(root);e=goh_effects('body',root,{},dict(m_Name='body'),{},dict(specular=True,emissionColor=[1.,1.,1.]))
    self.assertFalse(e.get('specular'));self.assertEqual(e['emissionColor'],[0.,0.,0.])
 
+ def test_bh_sphere_projection_matches_traced_uv_and_image_row_conventions(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);a=np.zeros((64,64,4),dtype=np.uint8);a[...,0]=np.arange(64)[None,:]*4;a[...,1]=np.arange(64)[:,None]*4;a[...,3]=255;p=root/'sphere.png';Image.fromarray(a).save(p)
+   e=bh_effects(root,p.name,2);im,_=environment(p,e['environmentLayout'],e['environmentImageYSign'],e['environmentFaceSize']);self.assertEqual(im.size,(1024,768))
+   # +Y and -Y face centres must select lower and upper image rows,
+   # respectively, after negative Blender UV V becomes positive PIL row Y.
+   top=im.getpixel((384,128));bottom=im.getpixel((384,640));self.assertGreater(top[1],180);self.assertLess(bottom[1],75)
+   # Independent scalar oracle at a non-central sample on +Z.
+   col,row=51,83;x=(col+.5)/256*2-1;y=-((row+.5)/256*2-1);z=1.;length=np.sqrt(x*x+y*y+z*z);x,y,z=x/length,y/length,z/length;den=np.sqrt(2*(1+z));px=(.5+.5*x/den)*64-.5;py=(.5+.5*y/den)*64-.5
+   pixel=im.getpixel((256+col,256+row));self.assertLessEqual(abs(pixel[0]-round(px*4)),1);self.assertLessEqual(abs(pixel[1]-round(py*4)),1)
+
  def test_tpc_cubemap_reads_face_mips_and_cross_positions(self):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);header=bytearray(128);struct.pack_into('<IfHHBB',header,0,0,1.,2,12,2,2);colors=[(255,0,0),(0,255,0),(0,0,255),(255,255,0),(255,0,255),(0,255,255)];payload=b''.join(bytes(c)*5 for c in colors);p=root/'cube.tpc';p.write_bytes(header+payload+b'cube 1\n')

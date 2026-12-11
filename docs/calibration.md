@@ -4,6 +4,8 @@ Automatic conversion is selected by source format, never by a character or file 
 
 KOTOR and Bounty Hunter also use measured boot-sole alignment. The converter evaluates weighted sole faces under the stock idle pose and changes ankle/toe inverse-bind rotations until the support surface is level. This replaces Bounty Hunter's former fixed 5.1-degree correction. The full-detail mesh positions, triangles, UVs and named weights are preserved; low-detail bind compensation is rebuilt to match. Both feet are measured independently and the correction is recorded in `automaticCalibration`.
 
+Bounty Hunter's `shoulder_pad_L/R` accessory controls transfer to the corresponding upper arm. Their source parent is a clavicle, but inheriting that parent leaves the armor flared outward when the arm lowers. This shared bone-name rule affects weight mapping only; accessory controls never replace the anatomical upper-arm joint used for proportions. Other source helpers continue to inherit their mapped ancestor. No character name, body-width adjustment or mesh sculpt is involved.
+
 ## Height policy
 
 Stock height is the default for every source format. Its factor comes entirely from skeletons: compare the Z span from `bone_head` to the mean of `bone_l_foot` and `bone_r_foot` in the upright retargeted bind against the same joints in the SDK `human_0` infantry reference. The common retargeted frame has Z up. Mesh extrema, antenna tips, hats, hair, horns, weapons, idle animation and root lift do not enter this measurement. The head joint is an anatomical reference, not the top of the skull; species-specific heads and headwear retain their own size relative to the body.

@@ -5,6 +5,12 @@ from standalone.calibration import support_normal,palm_center,calibrate_feet
 from standalone.model import Mesh
 
 class CalibrationTests(unittest.TestCase):
+ def test_bh_shoulder_accessory_weights_follow_arm_without_replacing_arm_landmark(self):
+  from standalone.rig import weight_bone
+  parents={'shoulder_L':None,'arm_L1':'shoulder_L','shoulder_pad_L':'shoulder_L','pad_child':'shoulder_pad_L'};mapping={'shoulder_L':'bone_l_clavicle','arm_L1':'bone_l_upperarm'}
+  self.assertEqual(weight_bone('shoulder_pad_L',parents,mapping,'swbh'),'bone_l_upperarm');self.assertEqual(weight_bone('pad_child',parents,mapping,'swbh'),'bone_l_upperarm');self.assertEqual(weight_bone('shoulder_L',parents,mapping,'swbh'),'bone_l_clavicle')
+  self.assertEqual(weight_bone('shoulder_pad_L',parents,mapping,'jka'),'bone_l_clavicle');self.assertEqual(mapping,{'shoulder_L':'bone_l_clavicle','arm_L1':'bone_l_upperarm'})
+
  def test_measured_ankle_correction_levels_both_soles_without_changing_mesh(self):
   rest={};pose={};points=[];triangles=[];weights=[]
   for side,x,angle in [('l',-.15,11.),('r',.15,-13.)]:

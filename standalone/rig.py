@@ -12,6 +12,19 @@ for side in ('l','r'):CORE.extend(f'bone_{side}_{n}' for n in ('clavicle','upper
 PROFILES=Path(__file__).resolve().parents[1]/'porter'
 GRIP={'goh_klatooinian':(.023349971,-.002155048,.007561209),'goh':(.0206,.04925,-.02526),'goh_large':(-.002291508,.002481547,.001025524),'jka':(.02437,.03186,.03815),'goh_hondo_gl':(.03640,.02645,.01790),'jka_gran':(-.04560832679,.06745456159,.02142428607)}
 GROUND_PARENT='hp_ground_offset'
+# Accessory weight semantics are separate from anatomical joint discovery:
+# shoulder pads articulate with the upper arm although BH parents their
+# control joints under the clavicle. Never substitute a pad for the arm joint.
+WEIGHT_ALIASES={'swbh':{f'shoulder_pad_{s.upper()}':f'bone_{s}_upperarm' for s in ('l','r')}}
+
+def weight_bone(name,parents,mapping,game):
+ aliases=WEIGHT_ALIASES.get(game,{});seen=set()
+ while name:
+  if name in aliases:return aliases[name]
+  if name in mapping:return mapping[name]
+  if name in seen:raise ValueError('Cyclic source bone hierarchy')
+  seen.add(name);name=parents.get(name)
+ return 'bone_root'
 
 def ground_parents(rest,parents,low=False):
  out=dict(parents)
@@ -82,12 +95,7 @@ class Rig:
   if 'bone_ribcage' not in inverse and 'bone_b_spine' in inverse:mp[inverse['bone_b_spine']]='bone_ribcage';inverse={v:k for k,v in mp.items()}
   required=set(CORE)-{'bone_b_spine','bone_l_toe','bone_r_toe'};missing=required-set(inverse)
   if missing:raise ValueError('This character needs a bone-map override: '+', '.join(sorted(missing)))
-  def remap(n):
-   seen=set()
-   while n and n not in mp:
-    if n in seen:raise ValueError('Cyclic source bone hierarchy')
-    seen.add(n);n=source.parents.get(n)
-   return mp[n] if n else 'bone_root'
+  def remap(n):return weight_bone(n,source.parents,mp,game)
   sourceworld=copy.deepcopy(source.world);wrists=json.loads((PROFILES/'wrist_bind_profiles.json').read_text())
   if profile in wrists:
    for s in ('l','r'):
