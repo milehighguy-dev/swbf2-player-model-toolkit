@@ -2,17 +2,37 @@ name: Portable Windows app
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Check release version
+        id: version
+        shell: python
+        run: |
+          import os, re
+          from pathlib import Path
+          from standalone import __version__
+          if not re.fullmatch(r'\d+\.\d+\.\d+', __version__):
+              raise SystemExit('Expected a major.minor.patch version')
+          if os.environ['GITHUB_REF_TYPE'] == 'tag' and os.environ['GITHUB_REF_NAME'] != 'v' + __version__:
+              raise SystemExit('Release tag must match standalone.__version__')
+          with Path(os.environ['GITHUB_OUTPUT']).open('a') as output:
+              output.write('version=' + __version__ + '\n')
       - run: python -m pip install -r requirements-build.txt
       - run: python -m unittest discover -s tests -v
       - run: python tools/audit_release.py
@@ -30,3 +50,51 @@ jobs:
             dist/SWBF2PlayerToolkit-*-Windows-x64.zip
             dist/*.sha256
           if-no-files-found: error
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.ref_name }}
+      RELEASE_VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SWBF2PlayerToolkit-Windows-x64
+          path: release
+      - name: Verify release package
+        working-directory: release
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="SWBF2PlayerToolkit-${RELEASE_VERSION}-Windows-x64.zip"
+          test -f "$package"
+          test -f "$package.sha256"
+          sha256sum --check "$package.sha256"
+          unzip -t "$package"
+      - name: Publish Windows download
+        shell: bash
+        run: |
+          set -euo pipefail
+          package="release/SWBF2PlayerToolkit-${RELEASE_VERSION}-Windows-x64.zip"
+          cat > release-notes.md <<'NOTES'
+          Download the **Windows-x64.zip**, extract it, and run **SWBF2PlayerToolkit.exe**.
+
+          Choose your input model and output folder, then click **Convert character**.
+          No Blender, plugins, Python, or Mod Tools installation is needed.
+          The ZIP includes the user guides and third-party notices; game character assets are not included.
+
+          The accompanying `.sha256` file contains the download checksum.
+          NOTES
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$package" "$package.sha256" --clobber
+          else
+            gh release create "$RELEASE_TAG" "$package" "$package.sha256" \
+              --verify-tag --title "SWBF2 Player Model Toolkit $RELEASE_TAG" \
+              --notes-file release-notes.md
+          fi
