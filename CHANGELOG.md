@@ -1,5 +1,14 @@
 # Changes
 
+## 2.4.0 - 2026-12-11
+
+- Add standalone KOTOR I/II PC binary MDL/MDX import. Read node hierarchy, skin palettes/weights, rigid surfaces, normals and UVs without Blender, mathutils or plugins. Preserve duplicate source mesh names using their node identities.
+- Decode original TPC diffuse textures internally, including DXT1/DXT5. Retain TXI metadata and expose a Diffuse override for external appearance-table textures in the app and CLI.
+- Correct shared low-rig neutral transfer after the KOTOR MSH3JS review exposed detached necks. Transport retained bind axes and solve the blended low skin matrix per vertex for every source format, preserving topology and UVs.
+- Add the shared KOTOR humanoid bone map and geometric sole calibration. Use existing skeleton-derived height normalization and native ground bake with no ODF scale overrides.
+- Test raw KOTOR I Trandoshan and KOTOR II Duros inputs, native model/skeleton buffers and MSH3JS animation views. Add independent MDL/MDX/TPC fixtures for both PC layouts, skin weights, rigid fallback, UVs, alpha controllers, duplicate node names, malformed files and texture orientation.
+- Support self-contained humanoid/NPC models. Separate head/body assembly, console/ASCII MDL and source animation import are not included.
+
 ## 2.3.2 - 2026-12-11
 
 - Correct Raven GLM clockwise triangles to the common counterclockwise source convention before exporting right-handed BF2 MSH geometry. The MSH3JS visual review exposed inside-out JKA faces that compiled surface-equality checks could not detect.

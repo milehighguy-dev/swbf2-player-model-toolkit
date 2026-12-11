@@ -7,11 +7,12 @@ from standalone import __version__ as VERSION
 def main(argv=None):
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('--version',action='version',version=VERSION)
- p.add_argument('--source',type=Path,help='Original GOH FBX, JKA GLM or SWBH BIN')
+ p.add_argument('--source',type=Path,help='Original GOH FBX, JKA GLM, SWBH BIN or KOTOR PC MDL')
  p.add_argument('--sdk',type=Path,help='BF2_ModTools folder containing assets and ToolsFL')
  p.add_argument('--output',type=Path,help='New or empty destination folder')
  p.add_argument('--name',help='Output character name')
  p.add_argument('--textures',type=Path,help='Optional extracted texture folder')
+ p.add_argument('--diffuse',type=Path,help='Optional KOTOR appearance diffuse override (TPC/TGA/PNG/DDS)')
  p.add_argument('--asset-root',type=Path,help='JKA extracted root containing models/')
  p.add_argument('--gla',type=Path,help='Optional explicit JKA GLA skeleton')
  p.add_argument('--skin',default='default',help='JKA skin name (default: default)')
@@ -44,7 +45,7 @@ def main(argv=None):
   launch();return 0
  if not args.sdk or not args.output:p.error('--source requires --sdk and --output')
  options={'height_mode':args.height,'skin':args.skin,'first_person_profile':args.first_person}
- for key,value in [('texture_root',args.textures),('asset_root',args.asset_root),('gla',args.gla),('calibration_profile',args.profile)]:
+ for key,value in [('texture_root',args.textures),('diffuse_override',args.diffuse),('asset_root',args.asset_root),('gla',args.gla),('calibration_profile',args.profile)]:
   if value:options[key]=str(value)
  from standalone.convert import convert
  try:convert(args.source,args.sdk,args.output,key=args.name,prefix=args.prefix,compile_native=args.compile,**options)

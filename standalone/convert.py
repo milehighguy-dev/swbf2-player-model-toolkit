@@ -105,7 +105,11 @@ def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=pr
  lowmeshes=rig.low_meshes(chosen,lowfits);high=split_segments(high);lowmeshes=split_segments(lowmeshes);mats={};remap={}
  log('Preparing BF2 textures and closed shadow geometry…')
  for i,(name,material) in enumerate(src.materials.items()):
-  with Image.open(material.texture) as image:
+  if material.texture.suffix.lower()=='.tpc':
+   from .kotor import tpc
+   texture_image=tpc(material.texture)[0]
+  else:texture_image=Image.open(material.texture)
+  with texture_image as image:
    image=image.convert('RGBA');digest=hashlib.sha256(image.tobytes()).hexdigest()[:12];filename=prefix+'_tex_'+digest+'.tga';image.save(folder/filename);size=image.size
   (folder/(filename+'.option')).write_text('-maps 6'+(' -format a8r8g8b8' if min(size)<4 else '')+'\n');new=prefix+'_mat_'+str(i);flags=material.flags|(8 if any(word in name.lower() for word in ('hair','cape','feather')) else 0);mats[new]=Material(new,Path(filename),flags);remap[name]=new
  for mesh in high+lowmeshes:mesh.material=remap[mesh.material]

@@ -76,7 +76,9 @@ class Rig:
   return out
 
  def build(self,source,profile=None,bone_map=None):
-  game=source.metadata['game'];profile=profile or ('goh_auto' if game=='goh' else game);mp={k:v for k,v in {**MAPS[game],**(bone_map or {})}.items() if k in source.world};inverse={v:k for k,v in mp.items()}
+  game=source.metadata['game'];profile=profile or ('goh_auto' if game=='goh' else game);mapping={**MAPS[game],**(bone_map or {})}
+  if game=='kotor':case={n.lower():n for n in source.world};mapping={case[k.lower()]:v for k,v in mapping.items() if k.lower() in case}
+  mp={k:v for k,v in mapping.items() if k in source.world};inverse={v:k for k,v in mp.items()}
   if 'bone_ribcage' not in inverse and 'bone_b_spine' in inverse:mp[inverse['bone_b_spine']]='bone_ribcage';inverse={v:k for k,v in mp.items()}
   required=set(CORE)-{'bone_b_spine','bone_l_toe','bone_r_toe'};missing=required-set(inverse)
   if missing:raise ValueError('This character needs a bone-map override: '+', '.join(sorted(missing)))
@@ -134,7 +136,7 @@ class Rig:
   low['hp_weapons']=rest['hp_weapons'].copy()
   # Correct inverse binds; original mesh triangles and hand shapes remain intact.
   pose=self.pose(rest);support=json.loads((PROFILES/'foot_support_profiles.json').read_text());bind=copy.deepcopy(rest)
-  for s in (() if profile=='goh_auto' else ('l','r')):
+  for s in (() if profile=='goh_auto' or game=='kotor' else ('l','r')):
    foot=f'bone_{s}_foot';toe=f'bone_{s}_toe';forward=pose[toe][:3,3]-pose[foot][:3,3];forward[2]=0;forward=normalized(forward);axis=normalized(np.cross(forward,(0,0,1)))
    if profile in support or game=='jka':
     v=support[profile]['support'][s]['normal'] if profile in support else ((-.119739,.897229,.424953) if s=='l' else (-.117043,.896309,-.427590));normal=normalized(forward*v[0]+np.array((0,0,1))*v[1]+axis*v[2]);r=Rotation.align_vectors([[0,0,1]],[normal])[0].as_matrix()
@@ -161,11 +163,15 @@ class Rig:
   if profile=='goh_auto':
    from .calibration import calibrate
    bind,calibration=calibrate(self,bind,meshes,source,inverse,fits)
-  # Low-detail calves have no ankle tracks: retain the high-detail neutral contact.
-  hp=self.pose(bind);lp=self.pose(low,True);lowfits={}
-  for s in ('l','r'):
-   for part in ('foot','toe')+ (('hand',) if profile in wrists or profile=='goh_auto' else ()):
-    n=f'bone_{s}_{part}';parent=f'bone_{s}_'+('forearm' if part=='hand' else 'calf');lowfits[n]=np.linalg.inv(lp[parent]@np.linalg.inv(low[parent]))@hp[n]@np.linalg.inv(bind[n])
+  elif game=='kotor':
+   from .calibration import calibrate_feet
+   bind,feet=calibrate_feet(self,bind,meshes);calibration=dict(method='Geometric sole support',feet=feet,characterRules=False)
+  # Low motions use different joint-local frames. Transport retained bind axes
+  # before collapsing the missing spine/clavicle/hand/ankle influences.
+  hp=self.pose(bind);lp=self.pose(low,True);high_skin={n:hp[n]@np.linalg.inv(bind[n]) for n in CORE}
+  for n in low:
+   if n in high_skin:low[n][:3,:3]=np.linalg.inv(high_skin[n][:3,:3])@lp[n][:3,:3]
+  lp=self.pose(low,True);lowfits={'high':high_skin,'low':{n:lp[n]@np.linalg.inv(low[n]) for n in low}}
   maximum=max(abs(np.linalg.norm(anatomy[c]-anatomy[p])-np.linalg.norm(rest[c][:3,3]-rest[p][:3,3])) for p,c in CHILD.items() if p in anatomy and c in anatomy)
   return bind,low,meshes,lowfits,dict(game=game,calibration=profile,automaticCalibration=calibration,maximumBoneLengthErrorMeters=maximum,mapping=mp,stockMotion=True)
 
@@ -174,9 +180,12 @@ class Rig:
   for mesh in meshes:
    m=copy.deepcopy(mesh)
    for i,row in enumerate(mesh.weights):
-    mat=sum((fits.get(n,np.eye(4))*w for n,w in row.items()),np.zeros((4,4)));m.positions[i]=transform(mesh.positions[i],mat);m.normals[i]=normal_transform(mesh.normals[i],mat);r={}
+    r={}
     for n,w in row.items():key=self.lowmap[n];r[key]=r.get(key,0)+w
-    m.weights[i]=quantize(r)
+    mapped=quantize(r);high=sum((fits['high'][n]*w for n,w in row.items()),np.zeros((4,4)));low=sum((fits['low'][n]*w for n,w in mapped.items()),np.zeros((4,4)))
+    if np.linalg.cond(low[:3,:3])>1e8:raise ValueError('Low-detail neutral skin matrix is singular')
+    mat=np.linalg.inv(low)@high;m.positions[i]=transform(mesh.positions[i],mat);m.normals[i]=normal_transform(mesh.normals[i],mat);m.weights[i]=mapped
+    if np.linalg.norm(transform(m.positions[i],low)-transform(mesh.positions[i],high))>2e-6:raise ValueError('Low-detail neutral pose transfer did not converge')
    out.append(m)
   return out
 

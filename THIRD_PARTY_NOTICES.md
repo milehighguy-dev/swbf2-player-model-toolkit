@@ -9,6 +9,7 @@ The standalone application uses native binary readers and a direct MSH writer. I
 | SWBF-msh-Blender-IO | Will Snyder, PrismaticFlower, Landon Hull / [Calrissian97](https://github.com/Calrissian97/SWBF-msh-Blender-IO) | MSH data structures, Blender geometry gathering, reading and writing |
 | Jedi Academy Import/Export Tools | mrwonko, Cagelight and contributors / [repository](https://github.com/mrwonko/Blender-Jedi-Academy-Tools) | GLM/GLA import; GPL-2.0-or-later header in the tested importer |
 | SWBH Art Tools | [milehighguy-dev/swbh-art-tools](https://github.com/milehighguy-dev/swbh-art-tools) | Header-driven BIN, source skeleton, materials and animation-reference import |
+| KotorBlender | seedhartha and contributors / [repository](https://github.com/seedhartha/kotorblender) | PC MDL/MDX/TPC binary layout reference; source headers GPL-2.0-or-later, project manifest GPL-3.0-or-later. No plugin modules are bundled. |
 | Blender | Blender Foundation and contributors | Background authoring runtime and bundled FBX importer |
 | Battlefront II PC Mod Tools | Pandemic / LucasArts | Local reference skeletons, stock animation sources and native compilers |
 

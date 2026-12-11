@@ -324,6 +324,7 @@ def read_fbx(path,**options):
 
 def load(path,**options):
  ext=Path(path).suffix.lower()
- reader={'.fbx':read_fbx,'.glm':read_jka,'.bin':read_bh}.get(ext)
- if reader is None:raise ValueError('Choose a GOH .fbx, JKA .glm or Bounty Hunter .bin character')
+ from .kotor import read_kotor
+ reader={'.fbx':read_fbx,'.glm':read_jka,'.bin':read_bh,'.mdl':read_kotor}.get(ext)
+ if reader is None:raise ValueError('Choose a GOH .fbx, JKA .glm, Bounty Hunter .bin or KOTOR .mdl character')
  return reader(path,**options)

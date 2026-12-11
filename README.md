@@ -1,6 +1,6 @@
 # SWBF2 Player Model Toolkit — standalone
 
-Convert humanoid characters from **Galaxy of Heroes**, **Jedi Academy**, and **Bounty Hunter** into **Battlefront II (2005), PC** player models.
+Convert humanoid characters from **Galaxy of Heroes**, **Jedi Academy**, **Bounty Hunter**, and **KOTOR I/II (PC)** into **Battlefront II (2005), PC** player models.
 
 **The Windows app requires no Blender, plugins, Python installation, or package setup.** It reads the original model formats and writes BF2 MSH files directly. Its runtime is bundled in one executable.
 
@@ -9,7 +9,7 @@ Convert humanoid characters from **Galaxy of Heroes**, **Jedi Academy**, and **B
 Portable ZIPs are available from the artifacts on the latest successful [Windows build](https://github.com/milehighguy-dev/swbf2-player-model-toolkit/actions/workflows/windows.yml).
 
 1. Extract the portable Windows ZIP and open **SWBF2PlayerToolkit.exe**.
-2. Browse to the character's original **FBX**, **GLM**, or **BIN** file.
+2. Browse to the character's original **FBX**, **GLM**, **BIN**, or **MDL** file.
 3. Select your **BF2_ModTools** folder and an output location, then click **Convert character**.
 
 **Character height defaults to Stock BF2 height.** The converter compares head-to-ankle joint height against the SDK infantry skeleton to derive one uniform scale, keeping source proportions. Antennas, hats and other mesh extremities do not affect it. Choose **Original source height** under Optional to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
@@ -27,6 +27,11 @@ You supply the extracted source model, its textures, and BF2 PC Mod Tools. The M
 | Galaxy of Heroes | Binary `.fbx` character export | Extracted diffuse textures. Adjacent `material_profiles.json`, `asset_inventory.json` and `textures/` folders are detected when present. |
 | Jedi Academy | `model.glm` | Keep the extracted `models/` hierarchy, requested `.gla` skeleton, default `.skin`, and textures together. |
 | Bounty Hunter | Skinned humanoid `.bin` | Adjacent `textures/` folder, or choose its extracted texture folder under Optional. No animation import plugin or ABIN preparation is needed. |
+| KOTOR I/II PC | Binary humanoid `.mdl` | Matching `.mdx` beside it, plus extracted TPC/TGA/PNG/DDS diffuse textures. Use Diffuse override for an appearance-table texture. |
+
+KOTOR support reads original MDL/MDX skin weights and rigid surfaces directly. TPC decoding is built in, including RGB/RGBA and DXT1/DXT5 textures. Choose **Diffuse override** (or CLI `--diffuse`) when the game supplies a model’s texture through `appearance.2da` instead of storing it in the MDL. This explicit override applies to all visible meshes.
+
+Use a self-contained humanoid/NPC model for a complete character. Separate body/head pairs are not automatically assembled. Console/ASCII MDL, source animations and creature rigs are outside this reader. Source KOTOR models have no authored mesh LOD chain here; the converter reports when it retains full geometry on the low-detail BF2 skeleton.
 
 Select **Texture folder** if textures are stored separately. Automatic GOH conversion uses the source skeleton, bind matrices and authored `Left_wpnJNT` / `Right_wpnJNT` sockets. It does not inspect character filenames or select actor-specific hand, grip or foot corrections. Unusual bone naming requires an explicit bone map. Historical calibrations remain available only when selected explicitly.
 
@@ -59,6 +64,8 @@ python toolkit.py
 python toolkit.py --source "C:/Assets/character/model.glm" --sdk "C:/BF2_ModTools" --output "output/character" --compile
 python toolkit.py --source "C:/Assets/character.fbx" --textures "C:/Assets/textures" --sdk "C:/BF2_ModTools" --output "output/character"
 python toolkit.py --source "C:/Assets/character.fbx" --height original --sdk "C:/BF2_ModTools" --output "output/original_size"
+python toolkit.py --source "C:/Assets/n_trandoshan.mdl" --sdk "C:/BF2_ModTools" --output "output/trandoshan" --compile
+python toolkit.py --source "C:/Assets/n_duros.mdl" --diffuse "C:/Assets/n_duros04.tpc" --sdk "C:/BF2_ModTools" --output "output/duros"
 python toolkit.py --validate "output/character"
 python toolkit.py --source "C:/Assets/character/model.glm" --first-person rodian --sdk "C:/BF2_ModTools" --output "output/character" --compile
 python -m unittest discover -s tests -v

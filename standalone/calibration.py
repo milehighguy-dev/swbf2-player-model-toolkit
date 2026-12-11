@@ -114,6 +114,13 @@ def calibrate(rig,rest,meshes,source,inverse,fits):
   out[hand],out[hp],detail=socket_attachment(rig,source,inverse,fits,out,side,native)
   detail['stockContactSamples']=count;report['hands'][side]=detail
  report['wristRoll']=calibrate_wrist_roll(rig,source,inverse,out)
+ out,report['feet']=calibrate_feet(rig,out,meshes)
+ return out,report
+
+
+def calibrate_feet(rig,rest,meshes):
+ """Measure both soles under stock animation, without actor-specific angles."""
+ out=copy.deepcopy(rest);report={'feet':{}};high=[m for m in meshes if m.lod==0]
  pose=rig.pose(out)
  for side in ('l','r'):
   foot=f'bone_{side}_foot';toe=f'bone_{side}_toe';points=[];triangles=[]
@@ -132,4 +139,4 @@ def calibrate(rig,rest,meshes,source,inverse,fits):
    triangles.extend(tri+base for tri in mesh.triangles if min(sum(mesh.weights[i].get(n,0) for n in (foot,toe)) for i in tri)>=.8)
   normal,_=support_normal(np.asarray(points),np.asarray(triangles),pose[foot][:3,3]);error=float(np.rad2deg(np.arccos(np.clip(-normal[2],-1,1))));report['feet'][side]['finalSoleTiltDegrees']=error
   if error>1.:raise ValueError('Automatic sole calibration did not produce a level support face')
- return out,report
+ return out,report['feet']

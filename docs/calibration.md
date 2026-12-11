@@ -1,4 +1,4 @@
-# Bone-driven GOH conversion
+# Bone-driven character conversion
 
 Automatic conversion is selected by source format, never by a character or file name. Every GOH humanoid uses the same semantic bone map, signed wrist-axis conventions, socket transport and sole measurement. Output skeletons preserve relative source limb proportions and inherit stock BF2 motion.
 
@@ -41,6 +41,8 @@ The hand and attachment binds are adjusted together so their relative matrix sta
 ## Feet and low detail
 
 Boot geometry determines where an ankle's sole actually lies. Automatic conversion measures the dominant downward-facing support faces, corrects the ankle/toe inverse binds, and verifies the resulting support tilt in the stock idle. This is deterministic geometric measurement, not a saved per-character angle. Ground contact uses a static `hp_ground_offset` parent above the animated full-detail `bone_root` and low-detail `bone_pelvis`. Each receives a measured vertical offset from its neutral idle sole. Existing bone bind worlds and mesh arrays stay unchanged; the animated root local bind is factored beneath the new parent. Unlike root-translation scaling, this preserves stock root-motion deltas in every pose. Both the model skeleton and animation bank contain the same helper. The low skeleton has no ankle/hand tracks, so its collapsed limbs retain the full-detail neutral contact through compensated geometry.
+
+The low-rig converter transports retained joint bind axes from the full neutral pose, then solves the blended skin matrix at every vertex while collapsing missing joints. This keeps neck seams, shoulders, hands and feet together in neutral, including vertices with multiple influences. It uses the same equations for every source format. Full-detail geometry is unchanged by this low-rig transfer; low-detail topology and UVs are retained.
 
 ## First-person arms
 
