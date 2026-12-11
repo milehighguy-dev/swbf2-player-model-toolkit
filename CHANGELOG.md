@@ -1,5 +1,13 @@
 # Changes
 
+## 2.3.1 - 2026-12-11
+
+- Remove `SkeletonRootScale` and `SkeletonRootScaleLowRes` from standalone ODF handoffs. Keep the existing skeleton-derived stock-height policy and Original source height option.
+- Bake measured ground contact into a static parent shared by the model skeleton and animation bank at both detail levels. Preserve original mesh arrays and existing bind worlds; stock root-motion deltas are no longer scaled for ground contact.
+- Give banks identities derived from their actual bind data to prevent sharing stale or incompatible rigs. Retain the final packed SKEL INFO identity and model-pair audit.
+- Match the low-detail soldier animator translation policy: only pelvis and weapon attachment use animated translations.
+- Decode packed ZAF binds and CPU/GPU skin data for independent ground, constant-offset and sampled stock-pose checks. Add regressions for unchanged geometry, root motion, hierarchy, helper-channel collapse and cache identity. Runtime verification remains separate.
+
 ## 2.2.5 - 2026-12-10
 
 - Extend complete first-person arm extraction to the middle of the upper arm, measured between shoulder and elbow joints. Retain the prior forearm/hand selection so bent distal geometry and wrist-crossing faces cannot be lost at the new cutoff.

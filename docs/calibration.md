@@ -8,7 +8,7 @@ Stock height is the default for every source format. Its factor comes entirely f
 
 Apply the resulting single uniform factor to source vertices and all bone/socket translations, then rebuild both skeleton detail levels. This is a skeleton-derived physical conversion scale, not a per-character mesh sculpt or a runtime `SkeletonRootScale` trick. Original proportions, topology, UVs, normals and skin weights are retained. Wrist poses and weapon attachments are recalculated; native grip offsets keep native dimensions. The report records original, reference and final skeletal spans, applied factor and residual error. The final skeletal span must match within native precision.
 
-Choose Original source height in the app or `--height original` on the CLI to disable height normalization. `SkeletonRootScale` remains a separate ground-contact setting and does not uniformly scale the character.
+Choose Original source height in the app or `--height original` on the CLI to disable height normalization. New standalone exports need no `SkeletonRootScale`, `SkeletonRootScaleLowRes` or `GeometryScale` overrides. Character height and ground contact are baked into the native output.
 
 ## Source hierarchy and bind poses
 
@@ -40,7 +40,7 @@ The hand and attachment binds are adjusted together so their relative matrix sta
 
 ## Feet and low detail
 
-Boot geometry determines where an ankle's sole actually lies. Automatic conversion measures the dominant downward-facing support faces, corrects the ankle/toe inverse binds, and verifies the resulting support tilt in the stock idle. This is deterministic geometric measurement, not a saved per-character angle. Ground height sets separate full/low `SkeletonRootScale` values. The low skeleton has no ankle/hand tracks, so its collapsed limbs retain the full-detail neutral contact through compensated geometry.
+Boot geometry determines where an ankle's sole actually lies. Automatic conversion measures the dominant downward-facing support faces, corrects the ankle/toe inverse binds, and verifies the resulting support tilt in the stock idle. This is deterministic geometric measurement, not a saved per-character angle. Ground contact uses a static `hp_ground_offset` parent above the animated full-detail `bone_root` and low-detail `bone_pelvis`. Each receives a measured vertical offset from its neutral idle sole. Existing bone bind worlds and mesh arrays stay unchanged; the animated root local bind is factored beneath the new parent. Unlike root-translation scaling, this preserves stock root-motion deltas in every pose. Both the model skeleton and animation bank contain the same helper. The low skeleton has no ankle/hand tracks, so its collapsed limbs retain the full-detail neutral contact through compensated geometry.
 
 ## First-person arms
 
@@ -48,7 +48,7 @@ Automatic GOH arms use source anatomical sides, whole-arm extraction, shared sto
 
 ## Validation limits
 
-Tests cover independent FBX hierarchy/bind/socket fixtures, connection-order invariance, secondary rigs, weapon exclusion and socket translation/rotation transport. Native compilation separately checks exported geometry, UVs, normals, bind matrices and CPU/GPU weights. These checks establish data consistency; runtime animation and weapon grip still require playtesting.
+Tests cover independent FBX hierarchy/bind/socket fixtures, connection-order invariance, secondary rigs, weapon exclusion and socket translation/rotation transport. Native compilation separately checks the final packed model/skeleton identities, geometry, UVs, normals, bind matrices and CPU/GPU weights. It decodes the packed ZAF hierarchy, checks agreement with the packed model bind and samples available SDK standing, crouching, running and weapon poses under the soldier animator translation rules. SDK IK/helper transforms are collapsed into retained motion channels. The baked result must differ from the unshifted control only by its recorded constant offset; packed GPU idle contact must be within 0.1 mm. The report distinguishes these offline checks from runtime verification. Runtime animation and weapon grip still require playtesting.
 
 ## Archived explicit calibrations
 
@@ -64,7 +64,7 @@ Use separate `skeleton_profile` and `skeleton_bank` values for different proport
 
 Presets came from specific humanoid families. For a new family, inspect both feet in a stock standing idle, determine the actual support plane rather than a toe bevel, and add a named profile with left/right `support.normal` values. Normals use the local review axes: forward, up and lateral. Give the model that name as its `calibration_profile`. Grip offsets for the same calibration name can be added separately in `grip_bind.py`.
 
-After conversion, `measure_ground.py` samples five stock idle frames for each detail level. It derives independent `SkeletonRootScale` and `SkeletonRootScaleLowRes` values from the neutral idle support sole. Inspect the other frames in `ground_contact_calibration.json`; terrain, unusual boots and nonstandard proportions still need runtime review.
+In the archived Blender workflow, `measure_ground.py` samples five stock idle frames for each detail level. It derives independent `SkeletonRootScale` and `SkeletonRootScaleLowRes` values from the neutral idle support sole. Inspect the other frames in `ground_contact_calibration.json`; terrain, unusual boots and nonstandard proportions still need runtime review.
 
 The native `humanlz` skeleton has no ankle tracks. The low-detail exporter compensates its calf-bound boots against the full-detail idle pose. It preserves low-detail topology, UVs and source high-detail geometry.
 

@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,copy
 import numpy as np
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation,Slerp
 from porter.profiles import MAPS,CHILD
 from .model import Mesh,normalized,transform,normal_transform,quantize
 from .msh import read,Node,Scene,crc
@@ -11,6 +11,21 @@ CORE=['bone_root','bone_pelvis','bone_a_spine','bone_b_spine','bone_ribcage','bo
 for side in ('l','r'):CORE.extend(f'bone_{side}_{n}' for n in ('clavicle','upperarm','forearm','hand','thigh','calf','foot','toe'))
 PROFILES=Path(__file__).resolve().parents[1]/'porter'
 GRIP={'goh_klatooinian':(.023349971,-.002155048,.007561209),'goh':(.0206,.04925,-.02526),'goh_large':(-.002291508,.002481547,.001025524),'jka':(.02437,.03186,.03815),'goh_hondo_gl':(.03640,.02645,.01790),'jka_gran':(-.04560832679,.06745456159,.02142428607)}
+GROUND_PARENT='hp_ground_offset'
+
+def ground_parents(rest,parents,low=False):
+ out=dict(parents)
+ if GROUND_PARENT in rest:
+  out[GROUND_PARENT]=None;out['bone_pelvis' if low else 'bone_root']=GROUND_PARENT
+ return out
+
+def sample_track(rows,time,fallback,quaternion=False):
+ if not rows:return fallback
+ if time<=rows[0][0]:return rows[0][1].copy()
+ if time>=rows[-1][0]:return rows[-1][1].copy()
+ i=int(np.searchsorted([r[0] for r in rows],time));a,x=rows[i-1];b,y=rows[i]
+ if quaternion:return Slerp([a,b],Rotation.from_quat([x,y]))([time]).as_quat()[0]
+ return x+(y-x)*((time-a)/(b-a))
 
 def ordered(parents):
  out=[];busy=set()
@@ -29,7 +44,7 @@ def frame(d):
  x=normalized(np.cross(y,normalized(z)));return np.column_stack((x,y,np.cross(x,y)))
 
 def wrap(rest,parents,stock):
- out=copy.deepcopy(rest);pp=dict(parents);hp='hp_weapons';p=pp[hp]
+ out=copy.deepcopy(rest);pp=ground_parents(rest,parents,'bone_root' not in rest);hp='hp_weapons';p=pp[hp]
  native=np.linalg.inv(stock[p])@stock[hp];desired=np.linalg.inv(out[p])@out[hp]
  out['hp_grip_parent']=out[p]@desired@np.linalg.inv(native);pp['hp_grip_parent']=p;pp[hp]='hp_grip_parent'
  return out,pp
@@ -44,19 +59,18 @@ class Rig:
   for s in ('l','r'):self.lowmap.update({f'bone_{s}_clavicle':f'bone_{s}_upperarm',f'bone_{s}_hand':f'bone_{s}_forearm',f'bone_{s}_foot':f'bone_{s}_calf',f'bone_{s}_toe':f'bone_{s}_calf'})
   self.clip=read(root/'human_0/human_rifle_stand_idle_emote_full.msh');self.lowclip=read(root/'humanlz/humanlz_rifle_stand_idle_emote.msh')
 
- def pose(self,rest,low=False,root_scale=1.,clip=None):
-  parents=self.lowparents if low else self.parents;stock=self.lowstock if low else self.stock;clip=clip or (self.lowclip if low else self.clip)
-  if not low:rest,parents=wrap(rest,parents,stock)
+ def pose(self,rest,low=False,clip=None,frame=0):
+  parents=ground_parents(rest,self.lowparents if low else self.parents,low);stock=self.lowstock if low else self.stock;clip=clip or (self.lowclip if low else self.clip)
+  rest,parents=wrap(rest,parents,stock)
   out={}
   for n in ordered(parents):
    p=parents[n];local=np.linalg.inv(rest[p])@rest[n] if p else rest[n].copy();rows=clip.animation.get(crc(n))
    if rows and n in stock:
     ts,qs=rows;t=local[:3,3].copy()
-    if low:
-     ref=np.linalg.inv(stock[p])@stock[n] if p else stock[n];t=local[:3,3]+ts[0][1]-ref[:3,3] if p else ts[0][1].copy()
-    elif n in ('bone_root','hp_weapons') and ts:t=ts[0][1].copy()
-    if n==('bone_pelvis' if low else 'bone_root'):t*=root_scale
-    if qs:local[:3,:3]=Rotation.from_quat(qs[0][1]).as_matrix()
+    # Soldier animators use absolute translation tracks only on these joints.
+    # Other joints retain base translations, including all low-detail limbs.
+    if n in (('bone_pelvis','hp_weapons') if low else ('bone_root','hp_weapons')):t=sample_track(ts,frame,t)
+    if qs:local[:3,:3]=Rotation.from_quat(sample_track(qs,frame,Rotation.from_matrix(local[:3,:3]).as_quat(),True)).as_matrix()
     local[:3,3]=t
    out[n]=(out[p] if p else np.eye(4))@local
   return out
@@ -180,19 +194,28 @@ class Rig:
   if not np.isfinite(height) or height<=0:raise ValueError('Invalid upright skeleton height')
   return height
 
- def ground(self,meshes,rest,low=False):
-  pose=self.pose(rest,low);mat={n:pose[n]@np.linalg.inv(rest[n]) for n in rest};points=[]
+ def sole_height(self,meshes,rest,low=False,clip=None,frame=0):
+  pose=self.pose(rest,low,clip=clip,frame=frame);skin={n:pose[n]@np.linalg.inv(rest[n]) for n in rest if n in pose};points=[];suffix=('_calf',) if low else ('_foot','_toe')
   for mesh in meshes:
+   if mesh.lod and not low:continue
    for p,row in zip(mesh.positions,mesh.weights):
-    if not low and sum(w for n,w in row.items() if n.endswith(('_foot','_toe')))<.4:continue
-    points.append(sum(transform(p,mat[n])*w for n,w in row.items())[2])
+    if sum(w for n,w in row.items() if n.endswith(suffix))<.4:continue
+    points.append(sum((transform(p,skin[n])*w for n,w in row.items()),np.zeros(3))[2])
   if not points:raise ValueError('Cannot identify support feet')
-  height=pose['bone_pelvis' if low else 'bone_root'][2,3];scale=(height-min(points))/height
-  if not .6<scale<1.4:raise ValueError(f'Ground calibration is outside supported bounds: {scale:.3f}')
-  return float(scale)
+  return float(min(points))
+
+ def bake_ground(self,meshes,rest,low=False):
+  """Bake a fixed actor-space offset; leave geometry and original binds intact."""
+  if GROUND_PARENT in rest:raise ValueError('Ground contact has already been baked')
+  before=self.sole_height(meshes,rest,low);root='bone_pelvis' if low else 'bone_root';height=self.pose(rest,low)[root][2,3]
+  if not np.isfinite(before) or abs(height)<1e-6 or abs(before/height)>=.4:raise ValueError('Ground offset is outside supported bounds')
+  out=copy.deepcopy(rest);offset=np.eye(4);offset[2,3]=-before;out[GROUND_PARENT]=offset
+  error=self.sole_height(meshes,out,low)
+  if abs(error)>1e-5:raise ValueError('Baked ground contact did not converge')
+  return out,dict(method='Static parent above the animated root',parentJoint=GROUND_PARENT,animatedRoot=root,nativeRootScale=1.,offsetMeters=[0.,0.,-before],residualFootHeightMeters=error,originalBindWorldsPreserved=True,meshVerticesUnchanged=True,stockRootMotionPreserved=True)
 
  def scene(self,name,rest,meshes,materials,low=False,bank=False):
-  parents=self.lowparents if low else self.parents
+  parents=ground_parents(rest,self.lowparents if low else self.parents,low)
   if bank:rest,parents=wrap(rest,parents,self.lowstock if low else self.stock)
   nodes=[Node('DummyRoot',local=np.eye(4))]
   if not bank:nodes.append(Node(name,'DummyRoot',np.eye(4),1,meshes))

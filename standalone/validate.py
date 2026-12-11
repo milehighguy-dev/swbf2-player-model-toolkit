@@ -18,7 +18,7 @@ def native_frames(data):
   return world[n]
  return names,[visit(n) for n in names]
 
-def validate(output):
+def validate(output,sdk=None):
  output=Path(output);rs=list(resources(unpack((output/'compiled/models.lvl').read_bytes())));audit_model_skeleton_pairs(rs);report={}
  for tag,body in rs:
   if tag!=b'skel':continue
@@ -54,5 +54,6 @@ def validate(output):
     count+=1
   if not count:raise ValueError('Empty compiled model: '+n)
   report[n]=dict(vertices=count,maximumPositionErrorMeters=worst[0],maximumUVError=worst[1],maximumNormalError=worst[2],maximumCPUWeightError=worst[3],maximumGPUWeightError=worst[4],maximumBindError=binderror)
- result=dict(validated=True,models=report,runtimeVerified=False)
+ from .native_ground import audit as audit_ground
+ result=dict(validated=True,models=report,groundContact=audit_ground(output,rs,sdk),runtimeVerified=False)
  (output/'native_validation.json').write_text(json.dumps(result,indent=2),encoding='utf-8');return result

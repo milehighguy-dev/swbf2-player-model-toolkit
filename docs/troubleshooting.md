@@ -42,7 +42,7 @@ The standalone CLI can audit a packed side with `--audit-level SIDE.lvl`; use re
 
 ## Withdrawn 2.3.0 exports
 
-Version 2.3.0's extra root-parent bake caused severe in-game deformation despite passing compilation and bind-buffer audits. Use the restored 2.2.x path and the last working asset backups. Restore the previous model/skeleton pair and its ODF root-scale settings together; removing the settings alone does not undo the altered hierarchy. Restart the game to clear the failed resources from memory. No replacement hierarchy bake is currently supported.
+The reported deformation was traced to the external side packer identifying SKEL resources by their shared first bone name instead of their owning asset. Version 2.2.4 corrected that identity and added a final-bundle pairing audit. Version 2.3.1 introduces a separately checked static ground-offset hierarchy and no longer emits ODF root-scale properties. Reconvert with the current toolkit, integrate the matching model and skeleton banks together before the unit classes, remove the old scale overrides, and audit the final merged side. Restart the game to clear cached resources. The new path has packed-data and offline stock-pose checks; these do not substitute for runtime playtesting.
 
 ## Deformed characters and missing weapon hardpoints after merging a side
 

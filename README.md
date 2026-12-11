@@ -14,6 +14,8 @@ Portable ZIPs are available from the artifacts on the latest successful [Windows
 
 **Character height defaults to Stock BF2 height.** The converter compares head-to-ankle joint height against the SDK infantry skeleton to derive one uniform scale, keeping source proportions. Antennas, hats and other mesh extremities do not affect it. Choose **Original source height** under Optional to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
 
+**No ODF scale overrides are needed for new exports.** Ground contact is baked into matching full/low model skeletons and animation banks while preserving stock root motion. When replacing an older conversion, remove its `SkeletonRootScale`, `SkeletonRootScaleLowRes` and `GeometryScale` overrides and use the newly generated model/bank pair together.
+
 The app remembers the Mod Tools and output folders. It creates a fresh subfolder for each conversion and never installs into your game. Leave the compilation checkbox enabled for a checked native resource bundle, or disable it to export editable MSH sources only.
 
 You supply the extracted source model, its textures, and BF2 PC Mod Tools. The Mod Tools provide the stock reference skeletons, idle animations and native compilers. No game assets or SDK binaries are distributed with the application.
@@ -33,12 +35,12 @@ Select **Texture folder** if textures are stored separately. Automatic GOH conve
 - Full-detail and low-detail `.msh` models, textures, compiler options and closed skinned shadow proxies.
 - Original authored lower-detail geometry where available. When none exists, full geometry is retained on the low-detail skeleton; the report states this explicitly.
 - Source-proportioned full/low skeleton banks with stock-height matching by default, inheriting stock infantry animations.
-- Ground-contact calibration and native weapon-attachment compensation.
+- Baked ground contact without ODF root-scale overrides, plus native weapon-attachment compensation.
 - Original source triangles, winding, UVs and transported normals, with original weights remapped to at most three influences per vertex.
 - An infantry ODF property fragment and a model resource list.
 - Optional complete-arm first-person models for calibrated source families, with stock FPM bones, separate native FPM levels and a wrist-boundary check.
 - Optional compiled model/texture/skeleton files and `compiled/models.lvl`.
-- Validation reports for compiled positions, UVs, normals, bind matrices, CPU/GPU skin weights and BF2's skeleton-size limit.
+- Validation reports for the final packed model/skeleton pairs, positions, UVs, normals, bind matrices, CPU/GPU skin weights, ground contact, sampled stock motion and BF2's skeleton-size limit.
 
 Automatic GOH first-person export transplants complete arms using shared stock hand frames and bone-length scaling, with no character-name lookup or supporting-wrist sculpting. Named first-person presets remain explicit compatibility options. JKA and Bounty Hunter first-person presets must be selected explicitly. See [first-person arms](docs/firstperson.md).
 
