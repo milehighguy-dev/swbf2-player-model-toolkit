@@ -136,7 +136,7 @@ class Rig:
   low['hp_weapons']=rest['hp_weapons'].copy()
   # Correct inverse binds; original mesh triangles and hand shapes remain intact.
   pose=self.pose(rest);support=json.loads((PROFILES/'foot_support_profiles.json').read_text());bind=copy.deepcopy(rest)
-  for s in (() if profile=='goh_auto' or game=='kotor' else ('l','r')):
+  for s in (() if profile=='goh_auto' or game in ('kotor','swbh') else ('l','r')):
    foot=f'bone_{s}_foot';toe=f'bone_{s}_toe';forward=pose[toe][:3,3]-pose[foot][:3,3];forward[2]=0;forward=normalized(forward);axis=normalized(np.cross(forward,(0,0,1)))
    if profile in support or game=='jka':
     v=support[profile]['support'][s]['normal'] if profile in support else ((-.119739,.897229,.424953) if s=='l' else (-.117043,.896309,-.427590));normal=normalized(forward*v[0]+np.array((0,0,1))*v[1]+axis*v[2]);r=Rotation.align_vectors([[0,0,1]],[normal])[0].as_matrix()
@@ -163,7 +163,7 @@ class Rig:
   if profile=='goh_auto':
    from .calibration import calibrate
    bind,calibration=calibrate(self,bind,meshes,source,inverse,fits)
-  elif game=='kotor':
+  elif game in ('kotor','swbh'):
    from .calibration import calibrate_feet
    bind,feet=calibrate_feet(self,bind,meshes);calibration=dict(method='Geometric sole support',feet=feet,characterRules=False)
   # Low motions use different joint-local frames. Transport retained bind axes

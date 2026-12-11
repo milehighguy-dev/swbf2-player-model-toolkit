@@ -2,6 +2,8 @@
 
 Automatic conversion is selected by source format, never by a character or file name. Every GOH humanoid uses the same semantic bone map, signed wrist-axis conventions, socket transport and sole measurement. Output skeletons preserve relative source limb proportions and inherit stock BF2 motion.
 
+KOTOR and Bounty Hunter also use measured boot-sole alignment. The converter evaluates weighted sole faces under the stock idle pose and changes ankle/toe inverse-bind rotations until the support surface is level. This replaces Bounty Hunter's former fixed 5.1-degree correction. The full-detail mesh positions, triangles, UVs and named weights are preserved; low-detail bind compensation is rebuilt to match. Both feet are measured independently and the correction is recorded in `automaticCalibration`.
+
 ## Height policy
 
 Stock height is the default for every source format. Its factor comes entirely from skeletons: compare the Z span from `bone_head` to the mean of `bone_l_foot` and `bone_r_foot` in the upright retargeted bind against the same joints in the SDK `human_0` infantry reference. The common retargeted frame has Z up. Mesh extrema, antenna tips, hats, hair, horns, weapons, idle animation and root lift do not enter this measurement. The head joint is an anatomical reference, not the top of the skull; species-specific heads and headwear retain their own size relative to the body.

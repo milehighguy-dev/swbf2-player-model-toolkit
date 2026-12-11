@@ -1,10 +1,23 @@
 import unittest
 import numpy as np
 from scipy.spatial.transform import Rotation
-from standalone.calibration import support_normal,palm_center
+from standalone.calibration import support_normal,palm_center,calibrate_feet
 from standalone.model import Mesh
 
 class CalibrationTests(unittest.TestCase):
+ def test_measured_ankle_correction_levels_both_soles_without_changing_mesh(self):
+  rest={};pose={};points=[];triangles=[];weights=[]
+  for side,x,angle in [('l',-.15,11.),('r',.15,-13.)]:
+   foot='bone_'+side+'_foot';toe='bone_'+side+'_toe';m=np.eye(4);m[:3,3]=[x,0,.12];rest[foot]=m.copy();rest[toe]=m.copy();rotation=Rotation.from_euler('xy',[angle,7.],degrees=True).as_matrix()
+   for n in [foot,toe]:pose[n]=m.copy();pose[n][:3,:3]=rotation
+   base=len(points);points.extend([[x-.06,-.1,0],[x+.06,-.1,0],[x+.06,.14,0],[x-.06,.14,0]]);triangles.extend([[base,base+2,base+1],[base,base+3,base+2]]);weights.extend([{foot:1.}]*4)
+  class Rig:
+   def pose(self,unused):return pose
+  mesh=Mesh('boots',np.array(points),np.tile([0.,0.,-1.],(8,1)),np.zeros((8,2)),np.array(triangles),weights,'boots');original=mesh.positions.copy();out,report=calibrate_feet(Rig(),rest,[mesh])
+  for side in ['l','r']:
+   self.assertGreater(report[side]['correctionDegrees'],10.);self.assertLess(report[side]['finalSoleTiltDegrees'],1e-5)
+  np.testing.assert_array_equal(mesh.positions,original);self.assertEqual(mesh.weights,weights)
+
  def test_support_uses_sole_not_upper_boot(self):
   p=np.array([[-.08,-.1,-.1],[.08,-.1,-.1],[.08,.16,-.1],[-.08,.16,-.1],[-.08,-.1,.05],[.08,-.1,.05],[.08,.16,.05],[-.08,.16,.05]])
   r=Rotation.from_euler('xy',[8,-6],degrees=True).as_matrix();p=p@r.T
