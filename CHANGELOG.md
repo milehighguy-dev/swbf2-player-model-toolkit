@@ -1,5 +1,10 @@
 # Changes
 
+## 2.7.1 - 2026-12-11
+
+- Add an Extraction tools button with verified upstream GitHub links, grouped by game, and concise source-preparation guidance. Distinguish GOH FBX export from Unity metadata inspection, and optional Bounty Hunter import tools from disc extraction. JKA continues to open ZIP/PK3 inputs directly.
+- Include the same links and preparation notes in the portable documentation.
+
 ## 2.7.0 - 2026-12-11
 
 - Make input and output the normal app/CLI workflow. Auto-detect the SDK, nearby texture folders, JKA dependencies and saved game locations; keep technical controls under collapsed Advanced options.

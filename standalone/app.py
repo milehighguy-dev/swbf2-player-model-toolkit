@@ -38,7 +38,9 @@ class Application:
   self.status=tk.StringVar(value='Ready. Choose your input and output to begin.')
   ttk.Label(outer,textvariable=self.status,wraplength=790).pack(anchor='w')
   ttk.Label(outer,text='If a choice is needed, you will be asked. Existing conversions are preserved.\nSource files and your installed game stay unchanged.',style='Sub.TLabel',wraplength=790).pack(anchor='w',pady=(10,0))
-  self.log_toggle=ttk.Button(outer,text='Show details',command=self.toggle_log);self.log_toggle.pack(anchor='w',pady=(12,0))
+  help_row=ttk.Frame(outer);help_row.pack(fill='x',pady=(12,0))
+  self.log_toggle=ttk.Button(help_row,text='Show details',command=self.toggle_log);self.log_toggle.pack(side='left')
+  ttk.Button(help_row,text='Extraction tools…',command=self.show_extraction_tools).pack(side='left',padx=8)
   self.log=tk.Text(outer,height=8,bg='white',font=('Consolas',9),padx=10,pady=8,wrap='word',state='disabled')
   window.after(100,self.poll);window.protocol('WM_DELETE_WINDOW',self.close)
 
@@ -57,6 +59,33 @@ class Application:
  def choose_source(self):
   path=filedialog.askopenfilename(parent=self.window,title='Choose a character model or JKA download',filetypes=[('Supported inputs','*.fbx *.glm *.bin *.mdl *.zip *.pk3'),('All files','*.*')])
   if path:self.source.set(path)
+
+ def show_extraction_tools(self):
+  from .extraction_tools import TOOLS,JKA_NOTE,open_tool
+  if getattr(self,'tools_window',None) is not None and self.tools_window.winfo_exists():self.tools_window.lift();return
+  dialog=tk.Toplevel(self.window);self.tools_window=dialog;dialog.title('Extraction tools');dialog.transient(self.window);dialog.geometry('810x720');dialog.minsize(700,580)
+  outer=ttk.Frame(dialog,padding=18);outer.pack(fill='both',expand=True)
+  ttk.Label(outer,text='Prepare your source files',font=('Segoe UI Semibold',16)).pack(anchor='w')
+  ttk.Label(outer,text='These links open the projects on GitHub. Extraction is a separate step; this app does not install or run these tools.',wraplength=740,style='Sub.TLabel').pack(anchor='w',pady=(5,10))
+  canvas=tk.Canvas(outer,highlightthickness=0);scroll=ttk.Scrollbar(outer,orient='vertical',command=canvas.yview);canvas.configure(yscrollcommand=scroll.set);scroll.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True)
+  content=ttk.Frame(canvas);item=canvas.create_window((0,0),window=content,anchor='nw')
+  content.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
+  canvas.bind('<Configure>',lambda e:canvas.itemconfigure(item,width=e.width))
+  labels=[]
+  def visit(url):
+   try:
+    if not open_tool(url):messagebox.showinfo('Open GitHub','Open this link in your browser:\n'+url,parent=dialog)
+   except Exception as exc:messagebox.showerror('Could not open browser',str(exc),parent=dialog)
+  for tool in TOOLS:
+   frame=ttk.LabelFrame(content,text=tool['game'],padding=10);frame.pack(fill='x',pady=(0,10))
+   row=ttk.Frame(frame);row.pack(fill='x');ttk.Label(row,text=tool['name'],font=('Segoe UI Semibold',11)).pack(side='left');ttk.Button(row,text='Open GitHub',command=lambda url=tool['url']:visit(url)).pack(side='right')
+   label=ttk.Label(frame,text=tool['description'],wraplength=690,justify='left');label.pack(anchor='w',fill='x',pady=(6,0));labels.append(label)
+  note=ttk.Label(content,text=JKA_NOTE,wraplength=710,justify='left');note.pack(anchor='w',fill='x',pady=(2,8))
+  def resize(e):
+   width=max(300,e.width-28)
+   for label in labels:label.configure(wraplength=width)
+   note.configure(wraplength=width)
+  content.bind('<Configure>',resize,add='+')
 
  def choose_diffuse(self):
   path=filedialog.askopenfilename(parent=self.window,title='Choose an appearance texture',filetypes=[('Diffuse textures','*.tpc *.tga *.png *.dds *.jpg')])

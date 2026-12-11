@@ -38,6 +38,8 @@ For a package or folder containing multiple models, answer the guided questions 
 
 ## Source files
 
+The app's **Extraction tools…** button opens the relevant GitHub projects, grouped by game, with preparation notes. See [extraction tools](docs/extraction.md) for the same links and the distinction between extraction tools and optional import plugins.
+
 | Game | Choose | Also needed |
 | --- | --- | --- |
 | Galaxy of Heroes | Binary `.fbx` character export | Extracted textures. Adjacent `material_profiles.json`, `materials.json`, `asset_inventory.json` and `textures/` folders are detected when present. |
