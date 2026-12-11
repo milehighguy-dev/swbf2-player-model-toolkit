@@ -38,13 +38,13 @@ For a package or folder containing multiple models, answer the guided questions 
 
 ## Source files
 
-The app's **Extraction tools…** button opens the relevant GitHub projects, grouped by game, with preparation notes. See [extraction tools](docs/extraction.md) for the same links and the distinction between extraction tools and optional import plugins.
+The app's **Extraction tools…** button opens the relevant project/download pages, grouped by game, with preparation notes. See [extraction tools](docs/extraction.md) for the same links and the distinction between extraction tools and optional import plugins.
 
 | Game | Choose | Also needed |
 | --- | --- | --- |
 | Galaxy of Heroes | Binary `.fbx` character export | Extracted textures. Adjacent `material_profiles.json`, `materials.json`, `asset_inventory.json` and `textures/` folders are detected when present. |
 | Jedi Academy | `model.glm` | Keep the extracted `models/` hierarchy, requested `.gla` skeleton, default `.skin`, and textures together. |
-| Bounty Hunter | Skinned humanoid `.bin` | Adjacent `textures/` folder, or choose its extracted texture folder under Advanced options. No animation import plugin or ABIN preparation is needed. |
+| Bounty Hunter PC | Skinned humanoid `.bin` | First unpack data.buny/data_1.buny with BunyUtil from Bounty Hunter Mod Loader; see [extraction](docs/extraction.md). Keep textures and material references nearby. No Blender plugin is needed. |
 | KOTOR I/II PC | Binary humanoid `.mdl` | Matching `.mdx` beside it, plus extracted TPC/TGA/PNG/DDS diffuse textures. Use Diffuse override for an appearance-table texture. |
 
 KOTOR support reads original MDL/MDX skin weights and rigid surfaces directly. TPC decoding is built in, including RGB/RGBA and DXT1/DXT5 textures. Choose **Diffuse override** (or CLI `--diffuse`) when the game supplies a model’s texture through `appearance.2da` instead of storing it in the MDL. This explicit override applies to all visible meshes.

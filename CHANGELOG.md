@@ -1,5 +1,9 @@
 # Changes
 
+## 2.7.2 - 2026-12-11
+
+- Add the missing Bounty Hunter PC archive step: BunyUtil from Bounty Hunter Mod Loader extracts data.buny/data_1.buny before BIN conversion. Link the verified Nexus Mods download and show extraction instructions in the app and documentation. Keep optional SWBH Blender tools separate from archive extraction.
+
 ## 2.7.1 - 2026-12-11
 
 - Add an Extraction tools button with verified upstream GitHub links, grouped by game, and concise source-preparation guidance. Distinguish GOH FBX export from Unity metadata inspection, and optional Bounty Hunter import tools from disc extraction. JKA continues to open ZIP/PK3 inputs directly.
