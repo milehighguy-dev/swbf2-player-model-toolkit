@@ -1,5 +1,11 @@
 # Changes
 
+## 2.3.2 - 2026-12-11
+
+- Correct Raven GLM clockwise triangles to the common counterclockwise source convention before exporting right-handed BF2 MSH geometry. The MSH3JS visual review exposed inside-out JKA faces that compiled surface-equality checks could not detect.
+- Apply the same format-level correction to every authored GLM LOD. Preserve positions, normals, UVs and skin weights. Add an independent binary GLM fixture that checks outward faces.
+- Retain the native ground-offset bake and packed model/skeleton audits from 2.3.1.
+
 ## 2.3.1 - 2026-12-11
 
 - Remove `SkeletonRootScale` and `SkeletonRootScaleLowRes` from standalone ODF handoffs. Keep the existing skeleton-derived stock-height policy and Original source height option.

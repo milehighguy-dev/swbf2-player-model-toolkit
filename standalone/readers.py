@@ -116,6 +116,9 @@ def read_jka(path,**options):
     weights.append(row)
    uv=b.arr(at+ov+nv*32,nv,2);uv[:,1]=1-uv[:,1];tri=b.arr(at+ot,nt,3,'<i4')
    if np.any(tri<0) or np.any(tri>=nv):raise ValueError('GLM face outside vertex array')
+   # Raven GLM uses clockwise front faces. The common source frame and BF2
+   # right-handed MSH path use counterclockwise faces, like FBX and SWBH.
+   tri=tri[:,[0,2,1]]
    if shader not in mats:mats[shader]=Material(shader,texture(root,shader))
    meshes.append(Mesh(f'{name}_lod{lod}',transform(np.array(p)*.03,turn),normal_transform(np.array(norm),turn),uv,tri,weights,shader,lod))
   la+=size
