@@ -57,7 +57,7 @@ class Application:
  def start(self):
   if self.busy:return
   source=Path(self.source.get());sdk=Path(self.sdk.get());dest=Path(self.destination.get())
-  if not source.is_file():messagebox.showerror('Choose a character','Choose a supported model file or downloaded JKA ZIP/PK3.');return
+  if not source.is_file() and not source.is_dir():messagebox.showerror('Choose a character','Choose a model, JKA ZIP/PK3, or an unpacked JKA folder.');return
   if not (sdk/'assets/Animations/SoldierAnimationBank/human_0/basepose.msh').is_file():messagebox.showerror('Choose BF2 Mod Tools','Choose the BF2_ModTools folder containing assets and ToolsFL.');return
   if not self.destination.get().strip():messagebox.showerror('Choose an output folder','Choose where to save the conversion.');return
   name=source.parent.name if source.stem.lower() in ('model','mesh') else source.stem;stamp=datetime.datetime.now().strftime('%Y%m%d_%H%M%S');output=dest/(name+'_'+stamp)

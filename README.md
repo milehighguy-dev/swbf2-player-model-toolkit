@@ -24,7 +24,7 @@ You supply the source model or JKA download and BF2 PC Mod Tools. The Mod Tools 
 
 ## JKA downloads: no manual extraction
 
-Pass a downloaded ZIP or PK3 directly to the app or command line. A ZIP containing a PK3 is supported. A package with one GLM is selected automatically. The original download and installed game are read-only.
+Pass a downloaded ZIP or PK3 directly to the app or command line. A ZIP containing a PK3 is supported. The CLI also accepts an unpacked PK3 folder as `--source`; keep its `models/` and `shaders/` tree together. A package or folder with one GLM is selected automatically. The original source and installed game are read-only.
 
 ```powershell
 SWBF2PlayerToolkit.exe --source "C:/Downloads/model.zip" --sdk "C:/SWBF2_ModTools/BF2_ModTools" --output "C:/Ports/test" --compile
@@ -32,7 +32,7 @@ SWBF2PlayerToolkit.exe --source "C:/Downloads/model.zip" --sdk "C:/SWBF2_ModTool
 
 Mods often omit JKA's standard skeleton or stock textures. The toolkit detects a Steam JKA installation, including additional Steam libraries, and extracts the needed stock dependencies automatically into temporary staging. Self-contained packages work without JKA installed. If auto-detection cannot find the game, supply `--jka-game "C:/Games/Jedi Academy"`; missing files produce a specific error. The toolkit does not download the game.
 
-For a package containing multiple models, add `--model "models/players/name/model.glm"`. `--skin` still selects the appearance. `archive_report.json` records the download hash, selected model and stock dependencies used. Archive input currently supports JKA models; other source formats retain their original-file workflow.
+For a package or folder containing multiple models, add `--model "models/players/name/model.glm"`. `--skin` selects an appearance that shares a model; several skins do not require several GLMs. `source_preparation.json` records the selected model, input hash and stock dependencies; archive exports also include `archive_report.json`. Archive/folder preparation currently supports JKA models; other source formats retain their original-file workflow.
 
 ## Source files
 

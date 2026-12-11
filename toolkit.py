@@ -7,7 +7,7 @@ from standalone import __version__ as VERSION
 def main(argv=None):
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('--version',action='version',version=VERSION)
- p.add_argument('--source',type=Path,help='Original FBX/GLM/BIN/MDL, or downloaded JKA ZIP/PK3')
+ p.add_argument('--source',type=Path,help='Original FBX/GLM/BIN/MDL, JKA ZIP/PK3, or unpacked JKA folder')
  p.add_argument('--sdk',type=Path,help='BF2_ModTools folder containing assets and ToolsFL')
  p.add_argument('--output',type=Path,help='New or empty destination folder')
  p.add_argument('--name',help='Output character name')
@@ -16,7 +16,7 @@ def main(argv=None):
  p.add_argument('--asset-root',type=Path,help='JKA extracted root containing models/')
  p.add_argument('--gla',type=Path,help='Optional explicit JKA GLA skeleton')
  p.add_argument('--skin',default='default',help='JKA skin name (default: default)')
- p.add_argument('--model',help='Model path within a ZIP/PK3 containing multiple GLMs')
+ p.add_argument('--model',help='Relative GLM path in a ZIP/PK3/folder containing multiple models')
  p.add_argument('--jka-game',type=Path,help='Optional JKA install/GameData/base folder; detected automatically for archive dependencies')
  p.add_argument('--height',choices=['stock','original'],default='stock',help='Match stock infantry skeleton height (default), or retain source height')
  p.add_argument('--profile',help='Optional existing skeleton calibration profile')

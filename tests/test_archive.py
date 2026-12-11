@@ -53,6 +53,23 @@ class ArchiveTests(unittest.TestCase):
   for name in ['../models/evil.glm','/models/evil.glm','C:/models/evil.glm','a\\..\\models/evil.glm']:
    with self.subTest(name=name),self.assertRaisesRegex(ValueError,'Unsafe'):asset_name(name)
 
+ def test_unpacked_pk3_folder_uses_the_same_preparation_without_editing_sources(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   source=Path(tmp)/'unpacked';source.mkdir();files=self_contained()
+   for name,data in files.items():p=source/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+   with patch('standalone.archive.discover_jka',return_value=None):
+    with prepared_archive(source,log=lambda s:None) as (model,root,report):self.assertEqual(report['inputType'],'directory');self.assertEqual(model.read_bytes(),glm());self.assertIsNone(report['archiveSHA256']);self.assertEqual(len(report['directorySHA256']),64)
+   self.assertEqual({p.relative_to(source).as_posix():p.read_bytes() for p in source.rglob('*') if p.is_file()},files)
+
+ def test_folder_with_multiple_models_supports_relative_selection(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   source=Path(tmp);files=self_contained();files['models/players/second/model.glm']=glm()
+   for name,data in files.items():p=source/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+   with patch('standalone.archive.discover_jka',return_value=None):
+    with self.assertRaisesRegex(ValueError,'--model'):
+     with prepared_archive(source,log=lambda s:None):pass
+    with prepared_archive(source,model='models/players/second/model.glm',log=lambda s:None) as (model,_,__):self.assertEqual(model.parent.name,'second')
+
  def test_steam_library_and_manifest_discovery(self):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);steam=root/'Steam';library=root/'Library';(steam/'steamapps').mkdir(parents=True);base=library/'steamapps/common/Custom Jedi Name/GameData/base';base.mkdir(parents=True);(base/'assets0.pk3').write_bytes(b'fixture');(library/'steamapps/appmanifest_6020.acf').write_text('"installdir" "Custom Jedi Name"');(steam/'steamapps/libraryfolders.vdf').write_text('"path" '+json.dumps(str(library)))

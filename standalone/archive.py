@@ -31,6 +31,18 @@ def extract_archive(data,root,budget=None,depth=0):
    else:
     target=(root/name).resolve();target.relative_to(root.resolve());target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
 
+def copy_directory(source,root):
+ budget=[0,0];digest=hashlib.sha256()
+ for path in sorted(source.rglob('*')):
+  if not path.is_file() or path.suffix.lower() not in ASSETS|{'.zip','.pk3'}:continue
+  path.resolve().relative_to(source.resolve());name=asset_name(path.relative_to(source).as_posix());size=path.stat().st_size;budget[0]+=size;budget[1]+=1
+  if size>128*1024*1024 or budget[0]>512*1024*1024 or budget[1]>20000:raise ValueError('JKA source folder exceeds preparation limits')
+  raw=path.read_bytes();digest.update(name.encode()+b'\0'+hashlib.sha256(raw).digest())
+  if path.suffix.lower() in ('.zip','.pk3'):extract_archive(io.BytesIO(raw),root,budget)
+  else:
+   target=(root/name).resolve();target.relative_to(root.resolve());target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(raw)
+ return digest.hexdigest()
+
 def game_base(path):
  p=Path(path)
  for candidate in (p,p/'GameData/base',p/'base'):
@@ -130,10 +142,11 @@ def dependencies(root,model,skin,base=None):
  return copied
 
 @contextmanager
-def prepared_archive(path,model=None,jka_game=None,skin='default',log=print):
+def prepared_jka_input(path,model=None,jka_game=None,skin='default',log=print):
  path=Path(path).resolve()
  with tempfile.TemporaryDirectory(prefix='swbf_jka_archive_') as temporary:
-  root=Path(temporary).resolve();root.relative_to(Path(tempfile.gettempdir()).resolve());extract_archive(path,root)
+  root=Path(temporary).resolve();root.relative_to(Path(tempfile.gettempdir()).resolve());directory=path.is_dir();directory_hash=copy_directory(path,root) if directory else None
+  if not directory:extract_archive(path,root)
   models=sorted(root.rglob('*.glm'))
   if model:
    key=asset_name(model);chosen=next((p for p in models if p.relative_to(root).as_posix()==key),None)
@@ -145,5 +158,7 @@ def prepared_archive(path,model=None,jka_game=None,skin='default',log=print):
   if jka_game and base is None:raise ValueError('--jka-game must point to Jedi Academy, GameData, or base containing assets0.pk3')
   log('Archive model: '+chosen.relative_to(root).as_posix());copied=dependencies(root,chosen,skin,base)
   log('JKA stock dependencies: '+str(len(copied))+' files'+(' from '+str(base) if copied else ' required; package is self-contained'))
-  report=dict(archive=str(path),archiveSHA256=hashlib.sha256(path.read_bytes()).hexdigest(),model=chosen.relative_to(root).as_posix(),modelSHA256=hashlib.sha256(chosen.read_bytes()).hexdigest(),gameFolder=str(base) if copied else None,stockDependencies=copied,sourceModelUnmodified=True)
+  report=dict(inputType='directory' if directory else 'archive',source=str(path),archive=None if directory else str(path),archiveSHA256=None if directory else hashlib.sha256(path.read_bytes()).hexdigest(),directorySHA256=directory_hash,model=chosen.relative_to(root).as_posix(),modelSHA256=hashlib.sha256(chosen.read_bytes()).hexdigest(),gameFolder=str(base) if copied else None,stockDependencies=copied,sourceModelUnmodified=True)
   yield chosen,root,report
+
+prepared_archive=prepared_jka_input
