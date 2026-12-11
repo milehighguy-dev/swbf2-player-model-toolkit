@@ -24,8 +24,9 @@ jobs:
         id: version
         shell: python
         run: |
-          import os, re
+          import os, re, sys
           from pathlib import Path
+          sys.path.insert(0, str(Path.cwd()))
           from standalone import __version__
           if not re.fullmatch(r'\d+\.\d+\.\d+', __version__):
               raise SystemExit('Expected a major.minor.patch version')
