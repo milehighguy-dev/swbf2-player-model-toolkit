@@ -18,11 +18,11 @@ That is the normal setup. BF2 skeletons, motion/hand references and native build
 
 **No ODF scale overrides are needed for new exports.** Ground contact is baked into matching full/low model skeletons and animation banks while preserving stock root motion. When replacing an older conversion, remove its `SkeletonRootScale`, `SkeletonRootScaleLowRes` and `GeometryScale` overrides and use the newly generated model/bank pair together.
 
-**Source materials now pass through a shared BF2 material converter.** It translates supported reflection, specular/gloss, glow/emission, transparency and bump/normal-map effects for all four games. Keep the original shader/TXI/material metadata and referenced textures beside the extracted assets. Each export includes `material_report.json`, listing converted effects, approximations and missing dependencies. See [material conversion](docs/materials.md) for source requirements and limits.
+**Source materials now pass through a shared BF2 material converter.** It translates supported reflection, specular/gloss, glow/emission, transparency and bump/normal-map effects for all four games. Keep the original shader/TXI/material metadata and referenced textures beside the extracted assets. The single conversion log lists material limitations and missing dependencies. See [material conversion](docs/materials.md) for source requirements and limits.
 
-The app remembers output and source-game folders; no Mod Tools installation is needed. A new or empty output folder is used directly; if it already contains files, the app offers a fresh child folder. It never overwrites an earlier conversion or installs into your game. Native compilation and validation run automatically when the compilers are available. Advanced options lets you export editable MSH sources only.
+The app remembers output and source-game folders; no Mod Tools installation is needed. A new or empty output folder is used directly; if it already contains files, the app offers a fresh child folder. It never overwrites an earlier conversion or installs into your game. Native compilation runs by default. Advanced options lets you export editable MSH sources only.
 
-You supply the source model or JKA download. The fixed BF2 reference bundle is checked into `resources/bf2/` and embedded in the executable: full/low infantry skeletons, stock fitting/validation motions, hand/FPM references and four native PC build utilities. Its SHA-256 manifest is checked before conversion. No external Mod Tools directory, Blender or plugins are required. Source-game character assets are not included.
+You supply the source model or JKA download. The fixed BF2 reference bundle is checked into `resources/bf2/` and embedded in the executable: full/low infantry skeletons, stock fitting/validation motions, hand/FPM references and four native PC build utilities. Its SHA-256 manifest is checked by packaging/development tests. No external Mod Tools directory, Blender or plugins are required. Source-game character assets are not included.
 
 ## JKA downloads: no manual extraction
 
@@ -34,7 +34,7 @@ SWBF2PlayerToolkit.exe "C:/Downloads/model.zip" "C:/Ports/test"
 
 Mods often omit JKA's standard skeleton or stock textures. The toolkit detects a Steam JKA installation, including additional Steam libraries, and extracts the needed stock dependencies automatically into temporary staging. Self-contained packages work without JKA installed. If auto-detection cannot find the game, supply `--jka-game "C:/Games/Jedi Academy"`; missing files produce a specific error. The toolkit does not download the game.
 
-For a package or folder containing multiple models, answer the guided questions or add `--model "models/players/name/model.glm"`. `--skin` selects an appearance that shares a model; several skins do not require several GLMs. `source_preparation.json` records the selected model, input hash and stock dependencies; archive exports also include `archive_report.json`. ZIP/PK3 preparation currently supports JKA. Folders containing FBX/BIN/MDL files also support guided model selection, keeping their original relative layout. Direct GLM input uses the same automatic dependency preparation as a PK3.
+For a package or folder containing multiple models, answer the guided questions or add `--model "models/players/name/model.glm"`. `--skin` selects an appearance that shares a model; several skins do not require several GLMs. Source preparation happens privately; it does not add report files to the export. ZIP/PK3 preparation currently supports JKA. Folders containing FBX/BIN/MDL files also support guided model selection, keeping their original relative layout. Direct GLM input uses the same automatic dependency preparation as a PK3.
 
 ## Source files
 
@@ -55,17 +55,40 @@ Select **Texture folder** if textures are stored separately. Automatic GOH conve
 
 ## Output
 
-- Full-detail and low-detail `.msh` models, textures, compiler options and closed skinned shadow proxies.
-- Original authored lower-detail geometry where available. When none exists, full geometry is retained on the low-detail skeleton; the report states this explicitly.
-- Source-proportioned full/low skeleton banks with stock-height matching by default, inheriting stock infantry animations.
-- Baked ground contact without ODF root-scale overrides, plus native weapon-attachment compensation.
-- Original source triangles, winding, UVs and transported normals, with original weights remapped to at most three influences per vertex.
-- An infantry ODF property fragment and a model resource list.
-- Optional complete-arm first-person models for calibrated source families, with stock FPM bones, separate native FPM levels and a wrist-boundary check.
-- Optional compiled model/texture/skeleton files and `compiled/models.lvl`.
-- Shared material translation, generated BF2 texture options and an effect-by-effect conversion report. Partial emission uses an additional skinned additive pass; the original mesh arrays remain unchanged.
-- Validation reports for the final packed model/skeleton pairs, positions, UVs, normals, bind matrices, CPU/GPU skin weights, ground contact, sampled stock motion and BF2's skeleton-size limit.
-- Native material validation of compiled flags, all four texture slots, and packed texture dependencies, including first-person output.
+Conversions save only usable assets and **one `conversion.log`**:
+
+```text
+longotwoguns.msh
+longotwoguns.msh.option
+longotwoguns_low1.msh
+longotwoguns_low1.msh.option
+Hum_Longo_Tie.tga
+Hum_Longo_Tie.tga.option
+...other source-named textures...
+munged/
+    longotwoguns.model
+    longotwoguns_low1.model
+    Hum_Longo_Tie.texture
+    longotwoguns_skeleton.zafbin
+    longotwoguns_skeletonlz.zafbin
+    longotwoguns.lvl
+skeleton_source/
+    longotwoguns_skeleton/basepose.msh
+    longotwoguns_skeletonlz/basepose.msh
+conversion.log
+```
+
+First-person model sources and their munged level are included when first-person export is enabled for that source. `--sources-only` omits `munged/`.
+
+**Naming:** leave the optional **Base name** empty to infer the model name from the input. Skeletons inherit that model name. Source texture stems and case are retained, changing the extension to `.tga` / `.texture`. Generated emission maps and genuine filename conflicts receive a readable suffix; the log records renames. Compiler `.option` files remain beside the source assets so they can be rebuilt correctly.
+
+Entering a Base name applies it to the model/skeleton and prefixes the original texture names. Advanced options allow separate **Model name**, **Texture prefix** and **Skeleton name** overrides. The CLI equivalents are `--name`, `--model-name`, `--texture-name` and `--skeleton-name`.
+
+The log contains conversion messages, material limitations, any errors/compiler diagnostics and the geometry/skeleton names to use in an ODF. Failed conversions write their error to that same log. JSON reports, request lists, handoff folders and intermediate builds stay in temporary staging and are not exported.
+
+Full and low-detail models preserve authored source LODs when available. When no authored LOD exists, full geometry is retained on the low-detail skeleton and the log states it. Stock-height matching, baked ground contact and supported BF2 material effects are unchanged.
+
+**Normal conversion does not run the development test suite.** It reads the input, converts it and optionally compiles native resources, reporting bad inputs and compiler errors. Deep geometry/weight/material/motion checks remain development operations; `--validate OUTPUT` explicitly runs those checks on a completed export without adding report files. Package integrity checks are available through `--self-test`.
 
 Automatic GOH first-person export transplants complete arms using shared stock hand frames and bone-length scaling, with no character-name lookup or supporting-wrist sculpting. Named first-person presets remain explicit compatibility options. JKA and Bounty Hunter first-person presets must be selected explicitly. See [first-person arms](docs/firstperson.md).
 
@@ -73,7 +96,7 @@ The FBX reader keeps Model parents separate from skin-cluster links, propagates 
 
 Character-specific kitbashes, cloth/tentacles, weapons, voices and combat animations are separate work. The previous authoring implementation remains archived as `legacy_blender.py`; it is not loaded or bundled by the standalone app. See the [archived workflow](docs/legacy-blender.md) for those tools.
 
-Native compilation is validated separately from runtime playtesting. Check a newly converted character in your test map before distributing it.
+Development checks are separate from runtime playtesting. Check a newly converted character in your test map before distributing it.
 
 ## Command line / development
 

@@ -24,4 +24,8 @@ def resolve(override=None):
   root=sdk_folder(override)
   if root is None:raise ValueError('Invalid developer reference override')
   return root,dict(origin='explicit override',bundled=False)
- root=bundled_root();return root,dict(origin='bundled',bundled=True,**verify(root))
+ root=bundled_root();manifest=root/'manifest.json'
+ if not manifest.is_file():raise FileNotFoundError('Bundled BF2 reference data is missing. Extract the complete toolkit package again.')
+ data=json.loads(manifest.read_text(encoding='utf-8'))
+ # Full binary hash/skeleton checks are explicit developer/package checks.
+ return root,dict(origin='bundled',bundled=True,id=data['id'],files=len(data['files']),bytes=sum(v['bytes'] for v in data['files'].values()),manifestSHA256=hashlib.sha256(manifest.read_bytes()).hexdigest())

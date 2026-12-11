@@ -123,11 +123,7 @@ def guided_convert(source,output,sdk=None,compile_native=None,question=None,log=
   if preparation:
    report['source']=str(original);report['sourcePreparation']=preparation
    report['directoryInput' if original.is_dir() else 'archiveInput' if original.suffix.lower() in ('.zip','.pk3') else 'fileInput']=preparation
-   (output/'source_preparation.json').write_text(json.dumps(preparation,indent=2),encoding='utf-8')
-   if original.suffix.lower() in ('.zip','.pk3'):(output/'archive_report.json').write_text(json.dumps(preparation,indent=2),encoding='utf-8')
   report['output']=str(output)
   report['referenceData']=reference_data
-  from .convert import write_json
-  write_json(output/'conversion_report.json',report)
  save_settings(**saved)
  return report

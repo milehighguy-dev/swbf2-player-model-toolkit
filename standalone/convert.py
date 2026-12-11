@@ -1,7 +1,7 @@
 """Complete source-to-native conversion, with no authoring-app dependency."""
 from pathlib import Path
 from types import SimpleNamespace
-import copy,hashlib,json,re
+import copy,hashlib,json,re,tempfile
 import numpy as np
 from PIL import Image
 from scipy.spatial import ConvexHull,QhullError
@@ -92,6 +92,34 @@ def skeleton_bank_name(unit,suffix,bind,low):
 
 
 def convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=False,log=print,**options):
+ """Convert privately, validate, then deliver assets and a single log."""
+ from .naming import output_names
+ from .delivery import publish,write_log
+ from .workflow import NeedsInput,Cancelled
+ if output is None:output=sdk;sdk=None
+ if output is None:raise ValueError('Choose an output folder')
+ output=Path(output)
+ if output.exists() and (not output.is_dir() or any(output.iterdir())):raise ValueError('Output folder must be new or empty')
+ names=output_names(source,key,options.pop('model_name',None),options.pop('texture_name',None),options.pop('skeleton_name',None))
+ options.update(model_name=names['model'],skeleton_name=names['skeleton'],texture_prefix=names['texturePrefix'])
+ messages=['Source: '+str(source)]
+ def emit(message):
+  if str(message).startswith('Finished. Output:'):return
+  messages.append(str(message));log(message)
+ with tempfile.TemporaryDirectory(prefix='swbf_convert_') as temporary:
+  stage=Path(temporary)/'build'
+  try:
+   report=_convert(source,sdk,stage,key,prefix,compile_native,emit,**options)
+   report.update(modelName=names['model'],output=str(output),names=names)
+   publish(stage,output,report)
+   messages.append('Conversion completed.' if compile_native else 'Editable source export completed; native compilation was disabled.')
+   write_log(output,stage,messages,report)
+   log('Finished. Output: '+str(output));return report
+  except (NeedsInput,Cancelled):raise
+  except Exception as exc:
+   write_log(output,stage,messages,error=exc);raise
+
+def _convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=False,log=print,**options):
  # New callers can use convert(input, output) or output=...; retain the old
  # three-positional form only for developer comparisons of reference data.
  if output is None:output=sdk;sdk=None
@@ -104,7 +132,7 @@ def convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=Fa
   original=Path(source).resolve();selection=options.pop('archive_model',None);game=options.pop('jka_game',None)
   with prepared_jka_input(original,selection,game,options.get('skin','default'),log) as (model,root,archive_report):
    options['asset_root']=str(root)
-   report=convert(model,sdk,output,key,prefix,compile_native,log,**options)
+   report=_convert(model,sdk,output,key,prefix,compile_native,log,**options)
    report.update(source=str(original));report['directoryInput' if original.is_dir() else 'archiveInput']=archive_report;write_json(Path(output)/'source_preparation.json',archive_report)
    if not original.is_dir():write_json(Path(output)/'archive_report.json',archive_report)
    write_json(Path(output)/'conversion_report.json',report);return report
@@ -144,21 +172,25 @@ def convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=Fa
  lowmeshes=rig.low_meshes(chosen,lowfits);high=split_segments(high);lowmeshes=split_segments(lowmeshes);mats={};remap={}
  log('Converting source material effects to BF2 shaders and textures…')
  from .materials import prepare,emission_meshes
- mats,remap,overlays,material_report=prepare(src.materials,folder,prefix)
+ mats,remap,overlays,material_report=prepare(src.materials,folder,prefix,options.get('texture_prefix',''))
  for mesh in high+lowmeshes:mesh.material=remap[mesh.material]
  high=emission_meshes(high,overlays);lowmeshes=emission_meshes(lowmeshes,overlays)
  write_json(output/'material_report.json',material_report)
  material_notes=[(r['sourceMaterial'],r['approximations']) for r in material_report['materials'] if r['approximations']]
- log('Material conversion: '+str(material_report['sourceMaterialCount'])+' source materials; '+str(len(overlays))+' emission passes; '+str(len(material_notes))+' materials with notes (material_report.json).')
+ log('Material conversion: '+str(material_report['sourceMaterialCount'])+' source materials; '+str(len(overlays))+' emission passes.')
+ for name,notes in material_notes:
+  for note in notes:log('Material note ('+name+'): '+note)
+ for rename in material_report['textureRenames']:log('Texture renamed: '+rename['source']+' -> '+rename['exported'])
  log('Baking ground contact into the full and low-detail skeletons…');bind,ground_high=rig.bake_ground(high,bind);low,ground_low=rig.bake_ground(lowmeshes,low,True)
- highcount=check_meshes(high,bind);lowcount=check_meshes(lowmeshes,low);unit=prefix+'_inf_'+key
+ highcount=check_meshes(high,bind);lowcount=check_meshes(lowmeshes,low);unit=options.get('model_name') or prefix+'_inf_'+key
  for lowres,rest,parts,name in ((False,bind,high,unit),(True,low,lowmeshes,unit+'_low1')):
   scene=rig.scene(name,rest,parts,mats,lowres);scene.nodes.append(Node('sv_'+name,'DummyRoot',np.eye(4),1,shadow(parts,next(iter(mats))),True));path=folder/(name+'.msh');save(path,scene)
   (folder/(name+'.msh.option')).write_text('-lodgroup soldier -righthanded -softskin -softskinshadow -nocollision\n')
-  check=read(path);check_meshes([m for n in check.nodes for m in n.meshes],rest)
-  for a,b in zip(parts,[m for n in check.nodes if n.name==name for m in n.meshes]):
-   if not np.array_equal(a.triangles,b.triangles) or not np.allclose(a.uv,b.uv,atol=1e-6) or not np.allclose(a.positions,b.positions,atol=1e-6):raise ValueError('MSH round-trip geometry mismatch')
- bank=skeleton_bank_name(unit,source.suffix,bind,low)
+  if options.get('verify_export'):
+   check=read(path);check_meshes([m for n in check.nodes for m in n.meshes],rest)
+   for a,b in zip(parts,[m for n in check.nodes if n.name==name for m in n.meshes]):
+    if not np.array_equal(a.triangles,b.triangles) or not np.allclose(a.uv,b.uv,atol=1e-6) or not np.allclose(a.positions,b.positions,atol=1e-6):raise ValueError('MSH round-trip geometry mismatch')
+ bank=options.get('skeleton_name') or skeleton_bank_name(unit,source.suffix,bind,low)
  banks=[]
  for lowres,rest,name in ((False,bind,bank),(True,low,bank+'lz')):
   save(output/'skeleton_banks'/name/'basepose.msh',rig.scene(name,rest,[],{},lowres,True),animation=True);banks.append(name)
@@ -174,7 +206,7 @@ SkeletonLowRes = "{bank}lz"
  if fpm_profile=='auto':fpm_profile='bone' if src.metadata['game']=='goh' else None
  if fpm_profile and fpm_profile!='none':
   from .firstperson import export
-  log('Transplanting complete first-person arms using the '+fpm_profile+' calibration…');fpmname=prefix+'_1st_'+key;fp,fp_report=export(sdk,high,bind,mats,fpmname,fpm_profile);check_meshes([m for n in fp.nodes for m in n.meshes],fp.worlds());save(folder/(fpmname+'.msh'),fp);(folder/(fpmname+'.msh.option')).write_text('-nocollision -nogamemodel -righthanded -softskin\n');models.append(fpmname)
+  log('Transplanting complete first-person arms using the '+fpm_profile+' calibration…');fpmname=unit+'_1st';fp,fp_report=export(sdk,high,bind,mats,fpmname,fpm_profile);check_meshes([m for n in fp.nodes for m in n.meshes],fp.worlds());save(folder/(fpmname+'.msh'),fp);(folder/(fpmname+'.msh.option')).write_text('-nocollision -nogamemodel -righthanded -softskin\n');models.append(fpmname)
   fptextures=sorted({str(t) for m in fp.materials.values() for t in [m.texture,m.texture1,m.texture2,m.texture3] if t})
   write_json(output/'firstperson_manifest.json',dict(validated=True,characters={key:dict(model=fpmname,profile=fpm_profile,textures=fptextures,arms=fp_report)}));report['firstPerson']=dict(model=fpmname,profile=fpm_profile,arms=fp_report)
   (output/'handoff'/(key+'.firstperson.properties')).write_text('// Replace YOURADDON, then add this to the unit ODF.\nFirstPerson = "..\\..\\..\\addon\\YOURADDON\\data\\_LVL_PC\\FPM\\'+fpmname+';'+fpmname+'"\n')
@@ -188,8 +220,9 @@ SkeletonLowRes = "{bank}lz"
  if compile_native:
   log('Compiling native BF2 model, texture and skeleton resources…')
   from native_build import compile_models
-  compile_models(SimpleNamespace(output=output,bin=sdk/'ToolsFL/Bin',prefix=prefix))
-  log('Checking compiled positions, normals, UVs, CPU/GPU weights and bind matrices…')
-  from .validate import validate
-  validate(output,sdk=sdk)
+  compile_models(SimpleNamespace(output=output,bin=sdk/'ToolsFL/Bin',prefix=prefix,log=log))
+  if options.get('verify_export'):
+   log('Developer check: compiled surfaces and stock motion…')
+   from .validate import validate
+   validate(output,sdk=sdk)
  log('Finished. Output: '+str(output));return report

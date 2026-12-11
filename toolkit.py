@@ -12,7 +12,10 @@ def main(argv=None):
  p.add_argument('--source','--input',type=Path,help='Original FBX/GLM/BIN/MDL, JKA ZIP/PK3, or source folder')
  p.add_argument('--sdk',type=Path,help=argparse.SUPPRESS)
  p.add_argument('--output',type=Path,help='New or empty destination folder')
- p.add_argument('--name',help='Output character name')
+ p.add_argument('--name',help='Optional base name for models, skeleton and texture prefix; otherwise inferred')
+ p.add_argument('--model-name',help='Optional model base-name override')
+ p.add_argument('--texture-name',help='Optional texture prefix; source texture names are kept by default')
+ p.add_argument('--skeleton-name',help='Optional skeleton base-name override')
  p.add_argument('--textures',type=Path,help='Optional extracted texture folder')
  p.add_argument('--diffuse',type=Path,help='Optional KOTOR appearance diffuse override (TPC/TGA/PNG/DDS)')
  p.add_argument('--asset-root',type=Path,help='JKA extracted root containing models/')
@@ -23,15 +26,15 @@ def main(argv=None):
  p.add_argument('--height',choices=['stock','original'],default='stock',help='Match stock infantry skeleton height (default), or retain source height')
  p.add_argument('--profile',help='Optional existing skeleton calibration profile')
  p.add_argument('--first-person',default='auto',choices=['auto','none','bone','rodian','gran','weequay','nikto','hondo','quarren','klatooinian'],help='Complete-arm calibration (auto uses shared GOH bone frames; named presets are explicit legacy options)')
- p.add_argument('--prefix',default='port',help='Short output filename prefix')
+ p.add_argument('--prefix',default='port',help=argparse.SUPPRESS)
  build=p.add_mutually_exclusive_group()
- build.add_argument('--compile',action='store_const',const=True,default=None,help='Compile and validate native BF2 resources (automatic when available)')
+ build.add_argument('--compile',action='store_const',const=True,default=None,help='Compile native BF2 resources (default)')
  build.add_argument('--sources-only',action='store_const',dest='compile',const=False,help='Export editable sources without native compilation')
  p.add_argument('--answer',action='append',default=[],metavar='ID=VALUE',help='Answer a guided question (yes/no, or a requested path); repeatable')
  mode=p.add_mutually_exclusive_group()
  mode.add_argument('--interactive',action='store_true',help='Ask guided questions even when stdin is redirected')
  mode.add_argument('--non-interactive',action='store_true',help='Return a structured needs_input question with exit code 2')
- p.add_argument('--validate',type=Path,help='Validate an existing compiled output')
+ p.add_argument('--validate',type=Path,help='Developer check of an existing compiled output')
  p.add_argument('--audit-level',type=Path,help='Check local custom skeleton banks load before their unit classes in a packed side')
  p.add_argument('--require-bank',action='append',default=[],help='For --audit-level, require this local skeleton bank (repeatable)')
  p.add_argument('--self-test',action='store_true',help=argparse.SUPPRESS)
@@ -59,6 +62,8 @@ def main(argv=None):
   launch();return 0
  if not args.output:p.error('Choose an output folder: --output PATH, or INPUT OUTPUT.')
  options={'height_mode':args.height,'skin':args.skin,'first_person_profile':args.first_person}
+ for field in ('model_name','texture_name','skeleton_name'):
+  if getattr(args,field):options[field]=getattr(args,field)
  for key,value in [('texture_root',args.textures),('diffuse_override',args.diffuse),('asset_root',args.asset_root),('gla',args.gla),('calibration_profile',args.profile),('archive_model',args.model),('jka_game',args.jka_game)]:
   if value:options[key]=str(value)
  from standalone.workflow import guided_convert,NeedsInput,Cancelled

@@ -1,6 +1,6 @@
 """Shared PC BF2 material/texture conversion, independent of authoring plugins."""
 from pathlib import Path
-import copy,hashlib,json,struct,io
+import copy,hashlib,json,struct,io,re
 import numpy as np
 from PIL import Image
 from .model import Material
@@ -67,11 +67,26 @@ def normal_image(path,effect,size,height=False):
  normal/=np.maximum(np.linalg.norm(normal,axis=2,keepdims=True),1e-12);rgba=np.ones((*normal.shape[:2],4));rgba[...,:3]=normal*.5+.5
  return rgba
 
-def prepare(materials,folder,prefix):
+def prepare(materials,folder,prefix,texture_prefix=''):
  """Return BF2 materials, name map, optional emission passes and explicit reports."""
- folder=Path(folder);out={};mapping={};overlays={};reports=[]
- def save(im,role,options='-maps 6'):
-  im=im.convert('RGBA');digest=hashlib.sha256(role.encode()+struct.pack('<2I',*im.size)+im.tobytes()+options.encode()).hexdigest()[:12];name=f'{prefix}_{role}_{digest}.tga';im.save(folder/name);(folder/(name+'.option')).write_text(options+'\n');return Path(name)
+ folder=Path(folder);out={};mapping={};overlays={};reports=[];allocated={};renames=[]
+ def save(im,role,options='-maps 6',source_path=None):
+  im=im.convert('RGBA');digest=hashlib.sha256(struct.pack('<2I',*im.size)+im.tobytes()+options.encode()).hexdigest()
+  original=Path(source_path).stem if source_path else role
+  stem=re.sub(r'[^A-Za-z0-9_-]+','_',original).strip('_') or role
+  if stem.lower() in {'con','prn','aux','nul'} or re.fullmatch(r'(com|lpt)[1-9]',stem,re.I):stem='texture_'+stem
+  if texture_prefix:stem=texture_prefix+'_'+stem
+  if role=='emit':stem+='_emission'
+  stem=stem[:100];candidate=stem;number=2
+  while True:
+   name=candidate+'.tga';key=name.casefold()
+   if key in allocated:
+    if allocated[key][0]==digest:return allocated[key][1]
+   elif not (folder/name).exists():break
+   candidate=stem+'_'+str(number);number+=1
+  path=Path(name);im.save(folder/path);(folder/(name+'.option')).write_text(options+'\n');allocated[key]=(digest,path)
+  if name!=original+'.tga':renames.append(dict(source=original,exported=name))
+  return path
  for i,(old,source) in enumerate(materials.items()):
   e=copy.deepcopy(source.effects);warnings=e.setdefault('warnings',[]);diff=np.asarray(image(source.texture),dtype=float)/255;size=(diff.shape[1],diff.shape[0]);name=prefix+'_mat_'+str(i);mode=e.get('alphaMode','opaque');flags=source.flags;normal=None;env=None;gloss=None;used=[]
   color=np.array(e.get('diffuseColor',[1.,1.,1.,1.]));diff[...,:3]*=color[:3]
@@ -94,7 +109,7 @@ def prepare(materials,folder,prefix):
    p=e.get('normalMap') or e['heightMap'];normal=normal_image(p,e,size,not e.get('normalMap'));used.append('normal map' if e.get('normalMap') else 'height-to-normal map')
   if e.get('environmentMap'):
    try:
-    envim,method=environment(e['environmentMap'],e.get('environmentLayout','auto'),e.get('environmentImageYSign',-1),e.get('environmentFaceSize'));env=save(envim,'env','-cubemap -format a8r8g8b8');used.append('environment reflection ('+method+')')
+    envim,method=environment(e['environmentMap'],e.get('environmentLayout','auto'),e.get('environmentImageYSign',-1),e.get('environmentFaceSize'));env=save(envim,'env','-cubemap -format a8r8g8b8',e['environmentMap']);used.append('environment reflection ('+method+')')
    except ValueError as exc:warnings.append('Environment map not exported: '+str(exc))
   spec=bool(e.get('specular') or gloss is not None or env)
   if spec:flags|=128
@@ -107,8 +122,8 @@ def prepare(materials,folder,prefix):
    else:warnings.append('Separate gloss mask cannot share diffuse alpha with opacity; using uniform specular')
   elif mode=='opaque':diff[...,3]=1
   if e.get('diffuseFromEnvironment'):diff[...,:3]=0;diff[...,3]=1
-  texture0=save(Image.fromarray(np.uint8(np.clip(diff,0,1)*255)),'tex','-maps 6 -format a8r8g8b8')
-  texture1=save(Image.fromarray(np.uint8(np.clip(normal,0,1)*255)),'nrm','-maps 6 -format bump_alpha') if normal is not None else None
+  texture0=save(Image.fromarray(np.uint8(np.clip(diff,0,1)*255)),'tex','-maps 6 -format a8r8g8b8',source.texture)
+  texture1=save(Image.fromarray(np.uint8(np.clip(normal,0,1)*255)),'nrm','-maps 6 -format bump_alpha',e.get('normalMap') or e.get('heightMap')) if normal is not None else None
   rt=(26 if env else 28 if spec else 27) if normal is not None else 6 if env else 4 if spec else 0
   spec_color=tuple(float(x) for x in e.get('specularColor',[1.,1.,1.] if spec else [0.,0.,0.]))
   out[name]=Material(name,texture0,flags,rt,(0,0),spec_color,float(e.get('specularPower',50)),texture1,None,env);mapping[old]=name
@@ -123,9 +138,9 @@ def prepare(materials,folder,prefix):
    if np.max(emit)>.004:
     if np.max(emit)>1:warnings.append('HDR emission clamped to BF2 texture range')
     rgba=np.ones_like(diff);rgba[...,:3]=np.clip(emit,0,1);rgba[...,:3]*=np.clip(diff[...,3:4],0,1) if mode in ['blend','cutout','additive'] else 1
-    ename=name+'_emission';out[ename]=Material(ename,save(Image.fromarray(np.uint8(rgba*255)),'emit'),(flags&8)|1|2|4|64);overlays[name]=ename;used.append('masked additive unlit emission pass')
+    ename=name+'_emission';out[ename]=Material(ename,save(Image.fromarray(np.uint8(rgba*255)),'emit',source_path=e.get('emissionMap') or source.texture),(flags&8)|1|2|4|64);overlays[name]=ename;used.append('masked additive unlit emission pass')
   reports.append(dict(sourceMaterial=old,sourceGame=e.get('game','unknown'),convertedMaterial=name,renderType=rt,flags=flags,textureSlots=[str(p) if p else None for p in [texture0,texture1,None,env]],convertedEffects=used,approximations=sorted(set(warnings)),sourceEffects=e))
- return out,mapping,overlays,dict(materials=reports,sourceMaterialCount=len(materials),exportedMaterialCount=len(out),blenderRequired=False)
+ return out,mapping,overlays,dict(materials=reports,sourceMaterialCount=len(materials),exportedMaterialCount=len(out),textureRenames=renames,blenderRequired=False)
 
 def emission_meshes(meshes,overlays):
  out=list(meshes)

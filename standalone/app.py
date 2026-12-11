@@ -9,27 +9,30 @@ class Application:
  def __init__(self,window):
   self.window=window;self.events=queue.Queue();self.busy=False;self.result=None
   settings=read_settings()
-  window.title('SWBF2 Player Model Toolkit');window.geometry('860x590');window.minsize(760,550)
+  window.title('SWBF2 Player Model Toolkit');window.geometry('860x650');window.minsize(760,600)
   style=ttk.Style();style.theme_use('clam');style.configure('TLabel',font=('Segoe UI',10));style.configure('TButton',font=('Segoe UI',10),padding=7);style.configure('TEntry',padding=5);style.configure('Title.TLabel',font=('Segoe UI Semibold',21));style.configure('Sub.TLabel',foreground='#515a68')
   outer=ttk.Frame(window,padding=24);outer.pack(fill='both',expand=True)
   ttk.Label(outer,text='Player Model Toolkit',style='Title.TLabel').pack(anchor='w')
   ttk.Label(outer,text='GOH · Jedi Academy · Bounty Hunter · KOTOR → Battlefront II',style='Sub.TLabel').pack(anchor='w',pady=(3,20))
-  self.source=tk.StringVar();self.destination=tk.StringVar(value=settings.get('destination',str(Path.home()/'Documents/SWBF2 Ports')))
+  self.source=tk.StringVar();self.destination=tk.StringVar(value=settings.get('destination',str(Path.home()/'Documents/SWBF2 Ports')));self.base_name=tk.StringVar();self.model_name=tk.StringVar();self.texture_name=tk.StringVar();self.skeleton_name=tk.StringVar()
   self.textures=tk.StringVar();self.diffuse=tk.StringVar();self.profile=tk.StringVar(value='Automatic');self.height=tk.StringVar(value='Stock BF2 height');self.first_person=tk.StringVar(value='Automatic');self.native=tk.BooleanVar(value=True)
   row=self.row(outer,'Input',self.source,self.choose_source)
   ttk.Button(row,text='Folder…',command=lambda:self.choose_folder(self.source)).pack(side='left',padx=(6,0))
   self.row(outer,'Output',self.destination,lambda:self.choose_folder(self.destination))
+  row=ttk.Frame(outer);row.pack(fill='x',pady=4);ttk.Label(row,text='Base name',width=9).pack(side='left');ttk.Entry(row,textvariable=self.base_name).pack(side='left',fill='x',expand=True);ttk.Label(row,text=' Optional',style='Sub.TLabel').pack(side='left')
   ttk.Label(outer,text='Choose a model, a source folder, or a JKA ZIP/PK3. BF2 references and build tools are included. Textures and source dependencies are detected automatically.',style='Sub.TLabel',wraplength=790).pack(anchor='w',pady=(8,14))
   self.advanced=ttk.LabelFrame(outer,text='Advanced options',padding=10)
   self.toggle=ttk.Button(outer,text='Show advanced options',command=self.toggle_advanced);self.toggle.pack(anchor='w',pady=(0,10))
   self.row(self.advanced,'Texture folder',self.textures,lambda:self.choose_folder(self.textures))
   self.row(self.advanced,'Diffuse texture',self.diffuse,self.choose_diffuse)
+  for label,variable in [('Model name',self.model_name),('Texture prefix',self.texture_name),('Skeleton name',self.skeleton_name)]:
+   row=ttk.Frame(self.advanced);row.pack(fill='x',pady=3);ttk.Label(row,text=label,width=21).pack(side='left');ttk.Entry(row,textvariable=variable).pack(side='left',fill='x',expand=True)
   for label,variable,values in [
    ('Character height',self.height,['Stock BF2 height','Original source height']),
    ('Skeleton calibration',self.profile,['Automatic','goh_auto','goh','goh_large','goh_hondo_gl','goh_klatooinian','jka','jka_gran','swbh','kotor']),
    ('First-person arms',self.first_person,['Automatic','None','bone','rodian','gran','weequay','nikto','hondo','quarren','klatooinian'])]:
    row=ttk.Frame(self.advanced);row.pack(fill='x',pady=3);ttk.Label(row,text=label,width=21).pack(side='left');ttk.Combobox(row,textvariable=variable,state='readonly',values=values).pack(side='left',fill='x',expand=True)
-  ttk.Checkbutton(self.advanced,text='Compile and validate native resources when tools are available',variable=self.native).pack(anchor='w',pady=5)
+  ttk.Checkbutton(self.advanced,text='Compile ready-to-use BF2 resources',variable=self.native).pack(anchor='w',pady=5)
   self.actions=ttk.Frame(outer);self.actions.pack(fill='x',pady=6)
   self.convert_button=ttk.Button(self.actions,text='Convert character',command=self.start);self.convert_button.pack(side='left')
   self.open_button=ttk.Button(self.actions,text='Open output folder',command=self.open_output,state='disabled');self.open_button.pack(side='left',padx=8)
@@ -48,8 +51,8 @@ class Application:
   ttk.Entry(row,textvariable=variable).pack(side='left',fill='x',expand=True,padx=(0,8));ttk.Button(row,text='Browse…',command=browse).pack(side='left');return row
 
  def toggle_advanced(self):
-  if self.advanced.winfo_manager():self.advanced.pack_forget();self.toggle.configure(text='Show advanced options');self.window.geometry('860x590')
-  else:self.advanced.pack(fill='x',before=self.actions,pady=(0,8));self.toggle.configure(text='Hide advanced options');self.window.geometry('860x840')
+  if self.advanced.winfo_manager():self.advanced.pack_forget();self.toggle.configure(text='Show advanced options');self.window.geometry('860x650')
+  else:self.advanced.pack(fill='x',before=self.actions,pady=(0,8));self.toggle.configure(text='Hide advanced options');self.window.geometry('860x900')
 
  def toggle_log(self):
   if self.log.winfo_manager():self.log.pack_forget();self.log_toggle.configure(text='Show details')
@@ -109,6 +112,9 @@ class Application:
   if self.textures.get():options['texture_root']=self.textures.get()
   if self.diffuse.get():options['diffuse_override']=self.diffuse.get()
   if self.profile.get()!='Automatic':options['calibration_profile']=self.profile.get()
+  for field in ('model_name','texture_name','skeleton_name'):
+   if getattr(self,field).get().strip():options[field]=getattr(self,field).get().strip()
+  if self.base_name.get().strip():options['key']=self.base_name.get().strip()
   native=None if self.native.get() else False
   self.busy=True;self.result=None;self.convert_button.configure(state='disabled');self.open_button.configure(state='disabled');self.progress.start(12);self.status.set('Finding tools and source files…');self.append('Input: '+source)
   def run():

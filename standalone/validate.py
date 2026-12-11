@@ -19,6 +19,12 @@ def native_frames(data):
  return names,[visit(n) for n in names]
 
 def validate(output,sdk=None):
+ if (Path(output)/'munged').is_dir():
+  from .delivery import validate_clean
+  try:return validate_clean(output,sdk)
+  except Exception as exc:
+   with (Path(output)/'conversion.log').open('a',encoding='utf-8') as f:f.write('\nERROR during revalidation: '+str(exc)+'\n')
+   raise
  output=Path(output);rs=list(resources(unpack((output/'compiled/models.lvl').read_bytes())));audit_model_skeleton_pairs(rs);report={}
  for tag,body in rs:
   if tag!=b'skel':continue

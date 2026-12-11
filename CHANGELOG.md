@@ -1,5 +1,12 @@
 # Changes
 
+## 2.9.0 - 2026-12-11
+
+- Export only model/texture sources and options, `munged/`, `skeleton_source/` and one `conversion.log`. Keep all intermediate reports/builds private and remove them automatically. Put full/low `basepose.msh` files under their named skeleton source folders.
+- Preserve original texture stems/case wherever possible; use readable suffixes for generated maps or collisions. Give models and compiled skeletons readable inferred names, with an optional common base name and separate model/texture/skeleton overrides in the UI and CLI.
+- Normal released conversions no longer run deep developer geometry/material/motion audits or per-run bundle hash scans. Preserve input-format and compiler error handling; retain explicit development checks without exporting report sidecars.
+
+
 ## 2.8.0 - 2026-12-11
 
 - Remove the external BF2 Mod Tools requirement from normal conversion. Track a fixed 179-file reference bundle (7.47 MB) containing stock skeleton/motion and hand references plus the four native PC build utilities, and embed it in the portable executable.

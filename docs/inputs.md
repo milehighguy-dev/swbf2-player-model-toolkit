@@ -49,7 +49,7 @@ Add these fields to a complete roster row. Every listed mesh must exist and be b
 
 Alternatively, assign nonnegative integer object properties `PORT_source_lod`, `source_lod` or `lod_level`, or use explicit names such as `body_LOD0` and `body_LOD1`. Existing `SWBH_LOD` properties are recognised too. These labels can identify hidden lower levels; `PORT_export_enabled=false` excludes a surface entirely. For JKA reviewed scenes the original `model_root_<level>` hierarchy or stored surface-name metadata can also identify levels. A bare `_01` character variant suffix is not an LOD label.
 
-The selected source geometry is fitted and its original weight assignments are semantically remapped, limited to three influences, then merged onto BF2's low bone set. Its face connectivity and triangle count are retained. Independent low-LOD textures are included. `conversion_report.json` records available levels, selected mesh names and counts under `source.lod`; `source_validation.json` checks the exported triangle count against that selection.
+The selected source geometry is fitted and its original weight assignments are semantically remapped, limited to three influences, then merged onto BF2's low bone set. Its face connectivity and triangle count are retained. Independent low-LOD textures are included. The conversion log identifies the selected LOD and triangle counts. Detailed source reports are private development data.
 
 Do not end a roster `key` in `_lod<number>` or `_low<number>`. These suffixes are reserved by the native compiler and can change its skin optimisation; the toolkit creates the `_low1` filename itself and rejects such input keys.
 

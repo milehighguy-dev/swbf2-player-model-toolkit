@@ -30,7 +30,7 @@ For each side, let `F` be the anatomical limb-fit transform, `S` the source sock
 target_hp = fitted_source_socket @ sided_axes @ native_contact_to_hp
 ```
 
-The SDK contact is measured in stock hand-local space. No source palm centroid is estimated and no weapon mesh is used to fit a character. A missing socket or an invalid wrist-to-socket chain stops conversion instead of selecting a guessed actor offset. Both source and resulting relative matrices are recorded in `conversion_report.json`.
+The SDK contact is measured in stock hand-local space. No source palm centroid is estimated and no weapon mesh is used to fit a character. A missing socket or an invalid wrist-to-socket chain stops conversion instead of selecting a guessed actor offset. Detailed source/target matrix diagnostics are used in development; released exports contain assets and a single conversion log.
 
 GOH weapon-prefab child offsets (including a `gun_JNT`) are weapon-specific. They are not copied into the character attachment. Weapon geometry beneath a socket, or geometry weighted entirely to socket descendants, is excluded from the character. A ported weapon still needs its own correctly authored BF2 grip origin.
 
