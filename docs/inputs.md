@@ -1,6 +1,6 @@
 # Preparing source inputs
 
-The standalone app's current input workflow is documented in the [README](../README.md#source-files) and [material conversion guide](materials.md). The reviewed Blender workflow below is retained for legacy authoring.
+The standalone app's current input workflow is documented in the [user guide](usage.md#source-files) and [material conversion guide](materials.md). The reviewed Blender workflow below is retained for legacy authoring.
 
 ## Reviewed Blender scenes: all three games
 
