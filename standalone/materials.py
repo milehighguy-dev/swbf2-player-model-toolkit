@@ -50,6 +50,7 @@ def environment(path,layout='auto',image_y_sign=-1,face_size=None):
 
 def channel(path,size,which='r'):
  a=np.asarray(image(path).resize(size,Image.Resampling.BILINEAR),dtype=float)/255
+ if which=='luma':return a[...,:3]@np.array([.2126,.7152,.0722])
  return a[...,{'r':0,'g':1,'b':2,'a':3}[which]]
 
 def normal_image(path,effect,size,height=False):

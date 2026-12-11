@@ -92,6 +92,13 @@ def skeleton_bank_name(unit,suffix,bind,low):
 
 
 def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=print,**options):
+ if Path(source).suffix.lower() in ('.zip','.pk3'):
+  from .archive import prepared_archive
+  original=Path(source).resolve();selection=options.pop('archive_model',None);game=options.pop('jka_game',None)
+  with prepared_archive(original,selection,game,options.get('skin','default'),log) as (model,root,archive_report):
+   options['asset_root']=str(root)
+   report=convert(model,sdk,output,key,prefix,compile_native,log,**options)
+   report.update(source=str(original),archiveInput=archive_report);write_json(Path(output)/'archive_report.json',archive_report);write_json(Path(output)/'conversion_report.json',report);return report
  source=Path(source);sdk=Path(sdk);output=Path(output);key=key or source.parent.name if source.stem.lower() in ('model','mesh') else key or source.stem
  key=re.sub('[^a-z0-9_]+','_',key.lower()).strip('_')[:32]
  if not key or not re.fullmatch('[a-z][a-z0-9_]{0,15}',prefix):raise ValueError('Use a short name beginning with a letter')

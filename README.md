@@ -9,7 +9,7 @@ Convert humanoid characters from **Galaxy of Heroes**, **Jedi Academy**, **Bount
 Portable ZIPs are available from the artifacts on the latest successful [Windows build](https://github.com/milehighguy-dev/swbf2-player-model-toolkit/actions/workflows/windows.yml).
 
 1. Extract the portable Windows ZIP and open **SWBF2PlayerToolkit.exe**.
-2. Browse to the character's original **FBX**, **GLM**, **BIN**, or **MDL** file.
+2. Browse to the character's original **FBX**, **GLM**, **BIN**, or **MDL** file, or a downloaded JKA **ZIP/PK3**.
 3. Select your **BF2_ModTools** folder and an output location, then click **Convert character**.
 
 **Character height defaults to Stock BF2 height.** The converter compares head-to-ankle joint height against the SDK infantry skeleton to derive one uniform scale, keeping source proportions. Antennas, hats and other mesh extremities do not affect it. Choose **Original source height** under Optional to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
@@ -20,7 +20,19 @@ Portable ZIPs are available from the artifacts on the latest successful [Windows
 
 The app remembers the Mod Tools and output folders. It creates a fresh subfolder for each conversion and never installs into your game. Leave the compilation checkbox enabled for a checked native resource bundle, or disable it to export editable MSH sources only.
 
-You supply the extracted source model, its textures, and BF2 PC Mod Tools. The Mod Tools provide the stock reference skeletons, idle animations and native compilers. No game assets or SDK binaries are distributed with the application.
+You supply the source model or JKA download and BF2 PC Mod Tools. The Mod Tools provide the stock reference skeletons, idle animations and native compilers. No game assets or SDK binaries are distributed with the application.
+
+## JKA downloads: no manual extraction
+
+Pass a downloaded ZIP or PK3 directly to the app or command line. A ZIP containing a PK3 is supported. A package with one GLM is selected automatically. The original download and installed game are read-only.
+
+```powershell
+SWBF2PlayerToolkit.exe --source "C:/Downloads/model.zip" --sdk "C:/SWBF2_ModTools/BF2_ModTools" --output "C:/Ports/test" --compile
+```
+
+Mods often omit JKA's standard skeleton or stock textures. The toolkit detects a Steam JKA installation, including additional Steam libraries, and extracts the needed stock dependencies automatically into temporary staging. Self-contained packages work without JKA installed. If auto-detection cannot find the game, supply `--jka-game "C:/Games/Jedi Academy"`; missing files produce a specific error. The toolkit does not download the game.
+
+For a package containing multiple models, add `--model "models/players/name/model.glm"`. `--skin` still selects the appearance. `archive_report.json` records the download hash, selected model and stock dependencies used. Archive input currently supports JKA models; other source formats retain their original-file workflow.
 
 ## Source files
 

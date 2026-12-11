@@ -81,6 +81,14 @@ class MaterialTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp)/'textures';root.mkdir();self.images(root);e=bh_effects(root,'diffuse.png',6);self.assertEqual(e['alphaMode'],'additive');self.assertTrue(e['unlit']);e=bh_effects(root,'diffuse.png',3);self.assertTrue(e['invertGloss']);self.assertTrue(e['warnings'])
 
+ def test_jka_opaque_base_and_lighting_specular_use_the_stage_rgb_mask(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);self.images(root);(root/'shaders').mkdir();(root/'shaders/test.shader').write_text('test/head { { map diffuse.png blendFunc GL_ONE GL_ZERO rgbGen lightingDiffuse } { map mask.png blendFunc GL_SRC_ALPHA GL_ONE alphaGen lightingSpecular } }')
+   p,e=jka_material(root,'test/head');self.assertEqual(e['alphaMode'],'opaque');self.assertEqual(e['specularChannel'],'luma');self.assertTrue(e['specularMap'].endswith('mask.png'));out,mp,_,_=prepare({'head':Material('head',p,effects=e)},root,'j');m=out[mp['head']];self.assertEqual(m.rendertype,4);self.assertFalse(m.flags&4);self.assertTrue(m.flags&128)
+   # RGB (32,64,192) yields about 66; alpha=128 and diffuse alpha=64
+   # must not be mistaken for this independently authored specular mask.
+   self.assertAlmostEqual(Image.open(root/m.texture).getpixel((0,0))[3],66,delta=1)
+
  def test_goh_unity_metadata_resolves_texture_ids_and_blue_emission_mask(self):
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);self.images(root);raw=dict(m_ValidKeywords=['_BLUECHANNEL_EMISSIVE','_MATCAPMODE_DUAL'],m_SavedProperties=dict(m_TexEnvs=[['_Mask',dict(m_Texture=dict(m_PathID=1))]],m_Floats=[['_IllumAmt',2.],['_Mode',1.]],m_Colors=[]));inventory=dict(assets=[dict(type='Texture2D',id=1,name='mask')]);e=goh_effects('body',root,{},raw,inventory)

@@ -40,7 +40,7 @@ class Application:
   row=ttk.Frame(parent);row.pack(fill='x',pady=4);ttk.Label(row,text=label,width=23).pack(side='left');ttk.Entry(row,textvariable=variable).pack(side='left',fill='x',expand=True,padx=(0,8));ttk.Button(row,text='Browse…',command=browse).pack(side='left')
 
  def choose_source(self):
-  path=filedialog.askopenfilename(title='Choose the original character model',filetypes=[('Supported character models','*.fbx *.glm *.bin *.mdl'),('GOH binary FBX','*.fbx'),('Jedi Academy model','*.glm'),('Bounty Hunter character','*.bin'),('KOTOR I/II PC character','*.mdl')])
+  path=filedialog.askopenfilename(title='Choose a character model or JKA download',filetypes=[('Supported models and JKA downloads','*.fbx *.glm *.bin *.mdl *.zip *.pk3'),('JKA downloaded ZIP/PK3','*.zip *.pk3'),('GOH binary FBX','*.fbx'),('Jedi Academy model','*.glm'),('Bounty Hunter character','*.bin'),('KOTOR I/II PC character','*.mdl')])
   if path:self.source.set(path)
 
  def choose_diffuse(self):
@@ -57,7 +57,7 @@ class Application:
  def start(self):
   if self.busy:return
   source=Path(self.source.get());sdk=Path(self.sdk.get());dest=Path(self.destination.get())
-  if not source.is_file():messagebox.showerror('Choose a character','Choose an original GOH FBX, JKA GLM, Bounty Hunter BIN or KOTOR MDL.');return
+  if not source.is_file():messagebox.showerror('Choose a character','Choose a supported model file or downloaded JKA ZIP/PK3.');return
   if not (sdk/'assets/Animations/SoldierAnimationBank/human_0/basepose.msh').is_file():messagebox.showerror('Choose BF2 Mod Tools','Choose the BF2_ModTools folder containing assets and ToolsFL.');return
   if not self.destination.get().strip():messagebox.showerror('Choose an output folder','Choose where to save the conversion.');return
   name=source.parent.name if source.stem.lower() in ('model','mesh') else source.stem;stamp=datetime.datetime.now().strftime('%Y%m%d_%H%M%S');output=dest/(name+'_'+stamp)

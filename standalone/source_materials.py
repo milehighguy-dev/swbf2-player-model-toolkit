@@ -96,12 +96,17 @@ def jka_material(root,shader):
    e['glossFromDiffuseAlpha']=True;warnings.append('Raven sphere reflection approximated with BF2 cubemap reflection');continue
   additive='blendfunc' in lo and ('add' in lo or ['gl_one','gl_one']==lo[lo.index('blendfunc')+1:lo.index('blendfunc')+3])
   spec='lightingspecular' in lo
-  if spec:e.update(specular=True,glossFromDiffuseAlpha=True)
+  if spec:
+   # lightingSpecular generates the stage alpha from the light/view angle;
+   # the mapped RGB texture controls highlight strength, not diffuse alpha.
+   e.update(specular=True,specularMap=resolve(root,image,warnings),specularChannel='luma')
   elif diffuse is None:diffuse=resolve(root,image,warnings)
   elif additive:
    e['emissionMap']=resolve(root,image,warnings);e['emissionColor']=[1.,1.,1.]
   if 'alphafunc' in lo:e['alphaMode']='cutout'
-  elif 'blendfunc' in lo and not spec and not additive:e['alphaMode']='blend'
+  elif 'blendfunc' in lo and not spec and not additive:
+   blend=lo[lo.index('blendfunc')+1:lo.index('blendfunc')+3]
+   if blend!=['gl_one','gl_zero']:e['alphaMode']='blend'
   if 'glow' in lo and not e.get('emissionMap'):e['glow']=True
  if diffuse is None:diffuse=resolve(root,shader,warnings)
  if len(stages)>1:warnings.append('Raven multi-pass shader approximated by BF2 material/optional emission pass')
