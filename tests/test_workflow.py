@@ -1,0 +1,120 @@
+"""Guided workflow: discovery, safe decisions and noninteractive recovery."""
+import io,json,tempfile,unittest
+from contextlib import redirect_stderr,redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+from standalone.workflow import discover_sdk,select_model,NeedsInput,Cancelled,guided_convert,MARKER
+from standalone.archive import prepared_jka_input
+from test_archive import glm,archive,self_contained
+from toolkit import main
+
+def sdk(root,compilers=True):
+ root=Path(root)
+ for name in [MARKER,'assets/Animations/SoldierAnimationBank/humanlz/basepose.msh']:
+  p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'reference fixture')
+ if compilers:
+  from native_build import REQUIRED_TOOLS
+  for name in REQUIRED_TOOLS:
+   p=root/'ToolsFL/Bin'/(name+'.exe');p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'fixture')
+ return root
+
+class WorkflowTests(unittest.TestCase):
+ def setUp(self):
+  for target in ('standalone.workflow.read_settings','standalone.archive.discover_jka'):
+   p=patch(target,return_value={} if target.endswith('read_settings') else None);p.start();self.addCleanup(p.stop)
+
+ def test_sdk_relative_to_input_and_parent_wrapper(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);expected=sdk(root/'BF2_ModTools');asset=root/'characters/pirate';asset.mkdir(parents=True)
+   with patch.dict('os.environ',{'SWBF2_SDK':'','BF2_MODTOOLS':'','SWBF2_MODTOOLS':''}):
+    self.assertEqual(discover_sdk(settings={},anchors=[asset]),expected.resolve())
+   self.assertEqual(discover_sdk(explicit=root),expected.resolve())
+
+ def test_invalid_saved_sdk_is_skipped(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);expected=sdk(root/'SDK/BF2_ModTools')
+   with patch.dict('os.environ',{'SWBF2_SDK':'','BF2_MODTOOLS':'','SWBF2_MODTOOLS':''}):
+    self.assertEqual(discover_sdk(settings={'sdk':str(root/'missing')},anchors=[root]),expected.resolve())
+
+ def test_multiple_characters_are_yes_no_and_rejecting_all_cancels(self):
+  root=Path('assets');models=[root/'b/model.glm',root/'a/model.glm'];questions=[]
+  def answer(q):questions.append(q);return len(questions)==2
+  self.assertEqual(select_model(models,root,answer),models[0]);self.assertTrue(all(q['kind']=='yes_no' for q in questions));self.assertIn('a/model.glm',questions[0]['text'])
+  with self.assertRaises(Cancelled):select_model(models,root,lambda q:False)
+  with self.assertRaises(NeedsInput):select_model(models,root)
+
+ def test_direct_glm_uses_relative_references_and_preserves_sources(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);source=root/'models/players/test/model.glm'
+   for name,data in self_contained().items():
+    p=root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
+   with patch('standalone.archive.discover_jka',return_value=None),patch('standalone.archive.read_settings',create=True,return_value={}):
+    with prepared_jka_input(source,log=lambda _:None) as (chosen,stage,report):
+     self.assertEqual(chosen.read_bytes(),glm());self.assertEqual(report['inputType'],'file');self.assertFalse(report['stockDependencies'])
+   self.assertEqual(source.read_bytes(),glm())
+
+ def test_archive_selection_can_use_questions(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp)/'models.pk3';files=self_contained();files['models/players/second/model.glm']=glm();archive(p,files)
+   with prepared_jka_input(p,question=lambda q:'players/test/' in q['text'],log=lambda _:None) as (model,_,report):self.assertEqual(model.parent.name,'test')
+
+ def test_missing_jka_game_can_be_selected_after_yes(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);p=root/'download.pk3';archive(p,{'models/players/test/model.glm':glm()})
+   base=root/'installed/base';base.mkdir(parents=True);files=self_contained();files.pop('models/players/test/model.glm');archive(base/'assets0.pk3',files)
+   questions=[]
+   def answer(q):questions.append(q);return str(base) if q['kind']=='directory' else True
+   with patch('standalone.archive.discover_jka',return_value=None),patch('standalone.workflow.read_settings',return_value={}):
+    with prepared_jka_input(p,question=answer,log=lambda _:None) as (_,__,report):self.assertEqual(len(report['stockDependencies']),2)
+   self.assertEqual([q['kind'] for q in questions],['yes_no','directory'])
+
+ def test_existing_output_is_preserved_and_native_compilation_is_automatic(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);source=root/'sample.fbx';source.write_bytes(b'fixture');output=root/'output';output.mkdir();(output/'keep.txt').write_text('keep');sdkroot=sdk(root/'SDK')
+   def fake_convert(source,sdk,output,**options):output.mkdir();return {'compile':options['compile_native']}
+   with patch('standalone.convert.convert',side_effect=fake_convert),patch('standalone.workflow.save_settings'):
+    report=guided_convert(source,output,sdk=sdkroot,question=lambda q:True,log=lambda _:None)
+   self.assertEqual((output/'keep.txt').read_text(),'keep');self.assertTrue(report['compile']);self.assertEqual(Path(report['output']),output/'sample')
+
+ def test_no_output_written_when_question_or_cancel_is_pending(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);source=root/'sample.fbx';source.touch();out=root/'result'
+   with patch('standalone.workflow.discover_sdk',return_value=None),self.assertRaises(NeedsInput):guided_convert(source,out,log=lambda _:None)
+   self.assertFalse(out.exists())
+   with patch('standalone.workflow.discover_sdk',return_value=None),self.assertRaises(Cancelled):guided_convert(source,out,question=lambda q:False,log=lambda _:None)
+   self.assertFalse(out.exists())
+
+ def test_missing_compilers_offer_editable_sources(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);source=root/'sample.fbx';source.touch();sdkroot=sdk(root/'SDK',False);questions=[]
+   def answer(q):questions.append(q);return True
+   def fake(source,sdk,output,**opts):output.mkdir();return {'compile':opts['compile_native']}
+   with patch('standalone.convert.convert',side_effect=fake),patch('standalone.workflow.save_settings'):
+    report=guided_convert(source,root/'out',sdk=sdkroot,question=answer,log=lambda _:None)
+   self.assertFalse(report['compile']);self.assertEqual(questions[0]['id'],'sources_only')
+
+ def test_missing_source_dependency_leaves_no_partial_output(self):
+  from standalone.convert import convert
+  with tempfile.TemporaryDirectory() as tmp:
+   root=Path(tmp);source=root/'sample.fbx';source.touch();out=root/'out'
+   with patch('standalone.convert.load',side_effect=FileNotFoundError('missing texture')),self.assertRaises(NeedsInput):
+    convert(source,root,out,question=lambda q:(_ for _ in ()).throw(NeedsInput(q)),log=lambda _:None)
+   self.assertFalse(out.exists())
+
+ def test_cli_minimal_positional_and_input_alias(self):
+  for args in [['sample.fbx','result'],['--input','sample.fbx','--output','result']]:
+   with patch('standalone.workflow.guided_convert',return_value={'output':'result'}) as convert,redirect_stdout(io.StringIO()):
+    self.assertEqual(main(args),0);self.assertIsNone(convert.call_args.kwargs['sdk']);self.assertIsNone(convert.call_args.kwargs['compile_native'])
+
+ def test_cli_returns_structured_question_and_accepts_resumed_answer(self):
+  q=dict(id='model_123',text='Use character A?',kind='yes_no',default=False)
+  def fake(*args,question=None,**kwargs):
+   if question(q):return {'output':'result'}
+   raise Cancelled('No character selected.')
+  with patch('standalone.workflow.guided_convert',side_effect=fake),redirect_stderr(io.StringIO()) as err:
+   self.assertEqual(main(['a.pk3','result','--non-interactive']),2)
+   result=json.loads(err.getvalue());self.assertEqual(result['status'],'needs_input');self.assertEqual(result['question']['id'],q['id'])
+  with patch('standalone.workflow.guided_convert',side_effect=fake),redirect_stdout(io.StringIO()):
+   self.assertEqual(main(['a.pk3','result','--non-interactive','--answer','model_123=yes']),0)
+
+if __name__=='__main__':unittest.main()

@@ -9,30 +9,32 @@ Convert humanoid characters from **Galaxy of Heroes**, **Jedi Academy**, **Bount
 Portable ZIPs are available from the artifacts on the latest successful [Windows build](https://github.com/milehighguy-dev/swbf2-player-model-toolkit/actions/workflows/windows.yml).
 
 1. Extract the portable Windows ZIP and open **SWBF2PlayerToolkit.exe**.
-2. Browse to the character's original **FBX**, **GLM**, **BIN**, or **MDL** file, or a downloaded JKA **ZIP/PK3**.
-3. Select your **BF2_ModTools** folder and an output location, then click **Convert character**.
+2. Choose **Input**: an original **FBX**, **GLM**, **BIN**, or **MDL**, a source folder, or a downloaded JKA **ZIP/PK3**.
+3. Choose **Output**, then click **Convert character**.
 
-**Character height defaults to Stock BF2 height.** The converter compares head-to-ankle joint height against the SDK infantry skeleton to derive one uniform scale, keeping source proportions. Antennas, hats and other mesh extremities do not affect it. Choose **Original source height** under Optional to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
+That is the normal setup. The app finds Mod Tools, nearby texture folders, extraction metadata and JKA referenced files automatically. If a download contains several models, it asks which character to use with yes/no questions. If required files are missing, it offers to browse for them. Advanced settings stay collapsed until needed.
+
+**Character height defaults to Stock BF2 height.** The converter compares head-to-ankle joint height against the SDK infantry skeleton to derive one uniform scale, keeping source proportions. Antennas, hats and other mesh extremities do not affect it. Choose **Original source height** under Advanced options to preserve the source size. Both the mesh and custom skeleton are scaled together; native weapon grip offsets are recalculated afterward.
 
 **No ODF scale overrides are needed for new exports.** Ground contact is baked into matching full/low model skeletons and animation banks while preserving stock root motion. When replacing an older conversion, remove its `SkeletonRootScale`, `SkeletonRootScaleLowRes` and `GeometryScale` overrides and use the newly generated model/bank pair together.
 
 **Source materials now pass through a shared BF2 material converter.** It translates supported reflection, specular/gloss, glow/emission, transparency and bump/normal-map effects for all four games. Keep the original shader/TXI/material metadata and referenced textures beside the extracted assets. Each export includes `material_report.json`, listing converted effects, approximations and missing dependencies. See [material conversion](docs/materials.md) for source requirements and limits.
 
-The app remembers the Mod Tools and output folders. It creates a fresh subfolder for each conversion and never installs into your game. Leave the compilation checkbox enabled for a checked native resource bundle, or disable it to export editable MSH sources only.
+The app remembers discovered Mod Tools and game folders. A new or empty output folder is used directly; if it already contains files, the app offers a fresh child folder. It never overwrites an earlier conversion or installs into your game. Native compilation and validation run automatically when the compilers are available. Advanced options lets you export editable MSH sources only.
 
 You supply the source model or JKA download and BF2 PC Mod Tools. The Mod Tools provide the stock reference skeletons, idle animations and native compilers. No game assets or SDK binaries are distributed with the application.
 
 ## JKA downloads: no manual extraction
 
-Pass a downloaded ZIP or PK3 directly to the app or command line. A ZIP containing a PK3 is supported. The CLI also accepts an unpacked PK3 folder as `--source`; keep its `models/` and `shaders/` tree together. A package or folder with one GLM is selected automatically. The original source and installed game are read-only.
+Pass a downloaded ZIP or PK3 directly to the app or command line. A ZIP containing a PK3 is supported. Both the app and CLI also accept an unpacked PK3 folder; keep its `models/` and `shaders/` tree together. A package or folder with one GLM is selected automatically. The original source and installed game are read-only.
 
 ```powershell
-SWBF2PlayerToolkit.exe --source "C:/Downloads/model.zip" --sdk "C:/SWBF2_ModTools/BF2_ModTools" --output "C:/Ports/test" --compile
+SWBF2PlayerToolkit.exe "C:/Downloads/model.zip" "C:/Ports/test"
 ```
 
 Mods often omit JKA's standard skeleton or stock textures. The toolkit detects a Steam JKA installation, including additional Steam libraries, and extracts the needed stock dependencies automatically into temporary staging. Self-contained packages work without JKA installed. If auto-detection cannot find the game, supply `--jka-game "C:/Games/Jedi Academy"`; missing files produce a specific error. The toolkit does not download the game.
 
-For a package or folder containing multiple models, add `--model "models/players/name/model.glm"`. `--skin` selects an appearance that shares a model; several skins do not require several GLMs. `source_preparation.json` records the selected model, input hash and stock dependencies; archive exports also include `archive_report.json`. Archive/folder preparation currently supports JKA models; other source formats retain their original-file workflow.
+For a package or folder containing multiple models, answer the guided questions or add `--model "models/players/name/model.glm"`. `--skin` selects an appearance that shares a model; several skins do not require several GLMs. `source_preparation.json` records the selected model, input hash and stock dependencies; archive exports also include `archive_report.json`. ZIP/PK3 preparation currently supports JKA. Folders containing FBX/BIN/MDL files also support guided model selection, keeping their original relative layout. Direct GLM input uses the same automatic dependency preparation as a PK3.
 
 ## Source files
 
@@ -40,7 +42,7 @@ For a package or folder containing multiple models, add `--model "models/players
 | --- | --- | --- |
 | Galaxy of Heroes | Binary `.fbx` character export | Extracted textures. Adjacent `material_profiles.json`, `materials.json`, `asset_inventory.json` and `textures/` folders are detected when present. |
 | Jedi Academy | `model.glm` | Keep the extracted `models/` hierarchy, requested `.gla` skeleton, default `.skin`, and textures together. |
-| Bounty Hunter | Skinned humanoid `.bin` | Adjacent `textures/` folder, or choose its extracted texture folder under Optional. No animation import plugin or ABIN preparation is needed. |
+| Bounty Hunter | Skinned humanoid `.bin` | Adjacent `textures/` folder, or choose its extracted texture folder under Advanced options. No animation import plugin or ABIN preparation is needed. |
 | KOTOR I/II PC | Binary humanoid `.mdl` | Matching `.mdx` beside it, plus extracted TPC/TGA/PNG/DDS diffuse textures. Use Diffuse override for an appearance-table texture. |
 
 KOTOR support reads original MDL/MDX skin weights and rigid surfaces directly. TPC decoding is built in, including RGB/RGBA and DXT1/DXT5 textures. Choose **Diffuse override** (or CLI `--diffuse`) when the game supplies a model’s texture through `appearance.2da` instead of storing it in the MDL. This explicit override applies to all visible meshes.
@@ -73,6 +75,18 @@ Native compilation is validated separately from runtime playtesting. Check a new
 
 ## Command line / development
 
+The shortest command is:
+
+```powershell
+SWBF2PlayerToolkit.exe "input/model.pk3" "output/my_character"
+```
+
+`--input` / `--source` and `--output` are equivalent. `--sdk` is optional: discovery checks `SWBF2_SDK`, `BF2_MODTOOLS`, `SWBF2_MODTOOLS`, saved preferences, nearby parent/SDK/ModTools folders relative to the input, executable and working directory, then common installation folders. It does not scan whole drives. JKA dependencies use model/skin/shader references, nearby game folders, `JKA_GAME`, saved paths and installed Steam libraries.
+
+A terminal session asks `[Y/n]` questions. Missing paths use a file/folder picker in the app or a path prompt in the CLI; yes/no alone cannot supply an unknown file location. `--sources-only` skips native compilation. Explicit overrides remain available.
+
+For scripts and assistants, `--non-interactive` returns exit **2** plus a JSON `needs_input` question on stderr, without starting output when source dependencies are unresolved. Resume the same command with `--answer ID=yes` or `--answer ID=no`; requested file/folder paths use `--answer ID=PATH`. Keep earlier answers when resuming later questions. Exit **3** means the user cancelled; exit **1** means a conversion error. Piped input is noninteractive by default; `--interactive` enables prompts explicitly.
+
 The executable supports the same switches as `toolkit.py`. When working from source, use Python 3.12 and install `requirements.txt`. This is only for developers; users of the portable app do not need Python.
 
 ```powershell
@@ -87,7 +101,7 @@ python toolkit.py --source "C:/Assets/character/model.glm" --first-person rodian
 python -m unittest discover -s tests -v
 ```
 
-Use `--asset-root`, `--gla` or `--skin` when a JKA extraction uses a different layout. `--profile` selects an existing anatomical calibration. Output folders must be new or empty, preserving earlier conversions.
+Use `--asset-root`, `--gla` or `--skin` when a JKA extraction uses a different layout. `--profile` selects an existing anatomical calibration. A nonempty output triggers a question offering a new child folder, preserving earlier conversions.
 
 To build the Windows executable:
 

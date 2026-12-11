@@ -56,9 +56,9 @@ class HeightTests(unittest.TestCase):
 
  def test_cli_height_default_and_original_override(self):
   args=['--source','sample.fbx','--sdk','SDK','--output','output']
-  with patch('standalone.convert.convert') as call:
+  with patch('standalone.workflow.guided_convert',return_value={'output':'output'}) as call:
    self.assertEqual(main(args),0);self.assertEqual(call.call_args.kwargs['height_mode'],'stock')
-  with patch('standalone.convert.convert') as call:
+  with patch('standalone.workflow.guided_convert',return_value={'output':'output'}) as call:
    self.assertEqual(main(args+['--height','original']),0);self.assertEqual(call.call_args.kwargs['height_mode'],'original')
 
 if __name__=='__main__':unittest.main()

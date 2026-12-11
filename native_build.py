@@ -3,6 +3,8 @@ from pathlib import Path
 import json,os,re,shutil,subprocess,tempfile,hashlib
 from porter.ucfb import fields,unpack,resources,chunk
 
+REQUIRED_TOOLS=('PC_ModelMunge','PC_TextureMunge','ZenAsset','binmunge')
+
 def compile_models(settings):
  out=settings.output;report=json.loads((out/'source_validation.json').read_text())
  if not report['validated']:raise RuntimeError('Run convert and resolve source validation first')

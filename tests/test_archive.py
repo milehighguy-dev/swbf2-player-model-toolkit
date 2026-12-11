@@ -14,6 +14,9 @@ def archive(path,files):
 def self_contained():return {'models/players/test/model.glm':glm(),'models/players/_humanoid/_humanoid.gla':b'skeleton fixture','models/players/test/body.tga':b'texture fixture'}
 
 class ArchiveTests(unittest.TestCase):
+ def setUp(self):
+  settings=patch('standalone.workflow.read_settings',return_value={});settings.start();self.addCleanup(settings.stop)
+
  def test_self_contained_pk3_works_without_game_and_preserves_model_bytes(self):
   with tempfile.TemporaryDirectory() as tmp:
    p=Path(tmp)/'model.pk3';files=self_contained();archive(p,files)

@@ -52,7 +52,7 @@ def read_kotor(path,**options):
  path=Path(path);b=Binary(path);signature,mdl_size,mdx_size=b.read('<3I',0)
  if signature:raise ValueError('Use a binary KOTOR PC MDL, not an ASCII model')
  if mdl_size!=len(b.data)-12:raise ValueError('KOTOR MDL size mismatch')
- mdx_path=path.with_suffix('.mdx')
+ mdx_path=Path(options.get('mdx',path.with_suffix('.mdx')))
  if not mdx_path.is_file():raise FileNotFoundError('Keep the matching .mdx beside the KOTOR .mdl')
  mdx=Binary(mdx_path)
  if mdx_size!=len(mdx.data):raise ValueError('KOTOR MDX size mismatch')

@@ -142,23 +142,48 @@ def dependencies(root,model,skin,base=None):
  return copied
 
 @contextmanager
-def prepared_jka_input(path,model=None,jka_game=None,skin='default',log=print):
+def prepared_jka_input(path,model=None,jka_game=None,skin='default',log=print,question=None,gla=None,asset_root=None):
  path=Path(path).resolve()
  with tempfile.TemporaryDirectory(prefix='swbf_jka_archive_') as temporary:
-  root=Path(temporary).resolve();root.relative_to(Path(tempfile.gettempdir()).resolve());directory=path.is_dir();directory_hash=copy_directory(path,root) if directory else None
-  if not directory:extract_archive(path,root)
+  root=Path(temporary).resolve();root.relative_to(Path(tempfile.gettempdir()).resolve());directory=path.is_dir();direct=path.suffix.lower()=='.glm'
+  source_root=path if directory else None
+  if direct:
+   source_root=Path(asset_root).resolve() if asset_root else next((p for p in path.parents if p.name.lower()=='models'),path.parent)
+   if source_root.name.lower()=='models':source_root=source_root.parent
+   directory_hash=copy_directory(source_root,root)
+   selected_key=asset_name(path.relative_to(source_root).as_posix())
+   model=selected_key
+  else:directory_hash=copy_directory(path,root) if directory else None
+  if not directory and not direct:extract_archive(path,root)
   models=sorted(root.rglob('*.glm'))
   if model:
    key=asset_name(model);chosen=next((p for p in models if p.relative_to(root).as_posix()==key),None)
    if chosen is None:raise ValueError('Requested archive model not found: '+key)
   elif len(models)==1:chosen=models[0]
   elif not models:raise ValueError('Archive contains no JKA .glm player model')
-  else:raise ValueError('Archive contains multiple models; choose --model: '+', '.join(p.relative_to(root).as_posix() for p in models))
-  base=game_base(jka_game) if jka_game else discover_jka()
+  else:
+   if question is None:raise ValueError('Archive contains multiple models; choose --model: '+', '.join(p.relative_to(root).as_posix() for p in models))
+   from .workflow import select_model
+   chosen=select_model(models,root,question)
+  from .workflow import read_settings
+  nearby=[path.parent,*list(path.parent.parents)[:3]]
+  base=game_base(jka_game) if jka_game else next((b for p in nearby if (b:=game_base(p))),None)
+  if not base and not jka_game:
+   base=game_base(os.environ.get('JKA_GAME') or read_settings().get('jka_game') or '') or discover_jka()
   if jka_game and base is None:raise ValueError('--jka-game must point to Jedi Academy, GameData, or base containing assets0.pk3')
-  log('Archive model: '+chosen.relative_to(root).as_posix());copied=dependencies(root,chosen,skin,base)
+  if gla:
+   expected=model_references(chosen,skin)[0];target=root/asset_name(expected);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(Path(gla).read_bytes())
+  log('Character model: '+chosen.relative_to(root).as_posix())
+  try:copied=dependencies(root,chosen,skin,base)
+  except FileNotFoundError as exc:
+   if question is None:raise
+   from .workflow import path_question
+   selected=path_question(question,'jka_game',str(exc)+' Browse for a Jedi Academy game folder containing the missing stock files?')
+   base=game_base(selected)
+   if base is None:raise ValueError('That folder does not contain Jedi Academy assets0.pk3.')
+   copied=dependencies(root,chosen,skin,base)
   log('JKA stock dependencies: '+str(len(copied))+' files'+(' from '+str(base) if copied else ' required; package is self-contained'))
-  report=dict(inputType='directory' if directory else 'archive',source=str(path),archive=None if directory else str(path),archiveSHA256=None if directory else hashlib.sha256(path.read_bytes()).hexdigest(),directorySHA256=directory_hash,model=chosen.relative_to(root).as_posix(),modelSHA256=hashlib.sha256(chosen.read_bytes()).hexdigest(),gameFolder=str(base) if copied else None,stockDependencies=copied,sourceModelUnmodified=True)
+  report=dict(inputType='file' if direct else 'directory' if directory else 'archive',source=str(path),archive=None if directory or direct else str(path),archiveSHA256=None if directory or direct else hashlib.sha256(path.read_bytes()).hexdigest(),directorySHA256=directory_hash,model=chosen.relative_to(root).as_posix(),modelSHA256=hashlib.sha256(chosen.read_bytes()).hexdigest(),gameFolder=str(base) if copied else None,stockDependencies=copied,sourceModelUnmodified=True)
   yield chosen,root,report
 
 prepared_archive=prepared_jka_input

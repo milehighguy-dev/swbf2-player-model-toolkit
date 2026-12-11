@@ -1,5 +1,13 @@
 # Changes
 
+## 2.7.0 - 2026-12-11
+
+- Make input and output the normal app/CLI workflow. Auto-detect the SDK, nearby texture folders, JKA dependencies and saved game locations; keep technical controls under collapsed Advanced options.
+- Ask guided yes/no questions for multi-model inputs, existing output folders, missing tools and KOTOR appearance textures. Browse for missing files/folders in the app; prompt for paths in the CLI.
+- Accept positional INPUT OUTPUT and --input, compile/validate automatically when available, and support --sources-only. Unattended callers receive structured needs_input questions (exit 2) and can resume with --answer ID=VALUE.
+- Apply automatic JKA dependency preparation to direct GLM files as well as ZIP/PK3/folders. Add guided FBX/BIN/MDL folder selection and an optional matching MDX path without changing sources.
+- Resolve source dependencies before creating output. Preserve earlier conversions by offering a new child folder. Keep existing rigging, materials, scale fitting and native checks unchanged.
+
 ## Unreleased
 
 - Add a prepared-MSH ground-contact helper for migrating existing customized characters without reimporting their geometry. Preserve mesh, material and opaque cloth/collision payloads, original bind worlds and named skin weights while inserting the static ground parent. Animation banks and runtime classes must be rebuilt together by the calling integration.

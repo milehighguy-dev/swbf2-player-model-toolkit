@@ -105,11 +105,31 @@ def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=pr
  key=re.sub('[^a-z0-9_]+','_',key.lower()).strip('_')[:32]
  if not key or not re.fullmatch('[a-z][a-z0-9_]{0,15}',prefix):raise ValueError('Use a short name beginning with a letter')
  if output.exists() and any(output.iterdir()):raise ValueError('Output folder must be empty. Choose a new folder to preserve the previous conversion.')
- output.mkdir(parents=True,exist_ok=True);folder=output/'msh';folder.mkdir(exist_ok=True);(output/'handoff').mkdir(exist_ok=True);(output/'req').mkdir(exist_ok=True)
  log('Reading original model, textures and LODs…')
  from .source_materials import files,shader_library
  files.cache_clear();shader_library.cache_clear()
- options=auto_options(source,options);src=load(source,**options)
+ options=auto_options(source,options);question=options.pop('question',None);candidates=options.pop('_diffuse_candidates',[])
+ # Resolve missing input before writing any output; a guided retry stays safe.
+ from .workflow import ask,path_question,question_id,Cancelled
+ for attempt in range(4):
+  try:src=load(source,**options);break
+  except ValueError as exc:
+   if 'KOTOR appearance supplies the diffuse' not in str(exc):raise
+   if question is None:raise
+   selected=None
+   for candidate in candidates:
+    if ask(question,question_id('diffuse',candidate.name),'This KOTOR appearance uses an external texture. Use '+candidate.name+'?',True):selected=candidate;break
+   candidates=[]
+   if selected is None:selected=path_question(question,'diffuse','This KOTOR model needs an appearance texture. Browse for its diffuse texture?',False)
+   options['diffuse_override']=str(selected)
+  except FileNotFoundError as exc:
+   if question is None:raise
+   if source.suffix.lower()=='.mdl' and not source.with_suffix('.mdx').is_file() and not options.get('mdx'):
+    options['mdx']=str(path_question(question,'mdx','This KOTOR model needs its matching '+source.stem+'.mdx file. Browse for it?',False))
+   else:options['texture_root']=str(path_question(question,'textures_'+str(attempt),str(exc)+' Browse for the extracted texture folder?'))
+   files.cache_clear();shader_library.cache_clear()
+ else:raise ValueError('Required files are still missing. Keep the source model and its referenced textures together, then try again.')
+ output.mkdir(parents=True,exist_ok=True);folder=output/'msh';folder.mkdir(exist_ok=True);(output/'handoff').mkdir(exist_ok=True);(output/'req').mkdir(exist_ok=True)
  if not options.get('calibration_profile'):options['calibration_profile']='goh_auto' if src.metadata['game']=='goh' else src.metadata['game']
  log('Fitting original weights to the BF2 infantry hierarchy…');rig=Rig(sdk);bind,low,meshes,lowfits,report=fit_height(rig,src,options.get('calibration_profile'),options.get('bone_map'),options.get('height_mode','stock'))
  high=[m for m in meshes if m.lod==0];levels=sorted({m.lod for m in meshes});selected=max(levels);chosen=[m for m in meshes if m.lod==selected]
