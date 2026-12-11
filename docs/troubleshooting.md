@@ -40,6 +40,6 @@ Put the full/low skeleton resources before every referring unit class. When edit
 
 The standalone CLI can audit a packed side with `--audit-level SIDE.lvl`; use repeated `--require-bank NAME` arguments for custom banks that must be inside that file. The exporter remains resource-only and cannot guarantee that an external integrator loads its bundle before the unit.
 
-## An old scale override remains after replacing an export
+## Withdrawn 2.3.0 exports
 
-New exports bake size and ground contact into their native models/skeletons. Remove earlier `SkeletonRootScale`, `SkeletonRootScaleLowRes` and `GeometryScale` entries from the unit ODF. The generated handoff properties deliberately omit them. Do not apply the earlier root multiplier on top of baked contact. A static ground parent preserves native animation-root motion, rather than rescaling that motion in the ODF.
+Version 2.3.0's extra root-parent bake caused severe in-game deformation despite passing compilation and bind-buffer audits. Use the restored 2.2.x path and the last working asset backups. Restore the previous model/skeleton pair and its ODF root-scale settings together; removing the settings alone does not undo the altered hierarchy. Restart the game to clear the failed resources from memory. No replacement hierarchy bake is currently supported.

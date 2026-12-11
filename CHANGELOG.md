@@ -1,11 +1,10 @@
 # Changes
 
-## 2.3.0 - 2026-12-10
+## 2.2.3 - 2026-12-10
 
-- Bake ground contact into a static native parent in both model and skeleton detail levels. Generated ODF properties no longer need root-scale or geometry-scale overrides; stock root-motion tracks retain native scale.
-- Match comparable body height in a common stock pose using a surface-area head landmark. Joint pivot differences and thin antennas no longer dictate the visible body size.
-- Add native MSH field-preserving scale/contact tools, parent-first ordering and envelope-ID remapping for existing ports. Offset-only edits preserve opaque cloth/tentacle payloads.
-- Reject malformed compiled skeleton names and test native contact, root-motion preservation, triangle-area measurement and skin-envelope remapping.
+- Withdraw the 2.3.0 experimental root-parent bake after in-game reports of severe deformation. Restore the prior native hierarchy, height path and root-scale handoff.
+- Compilation and bind-buffer audits did not detect that runtime regression. The root-parent bake is not a supported export path.
+- A replacement for ODF scale correction remains under investigation. Existing working exports should retain their root-scale settings.
 
 ## 2.2.2 - 2026-12-10
 

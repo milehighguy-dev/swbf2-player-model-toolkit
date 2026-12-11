@@ -28,13 +28,8 @@ def frame(d):
  if np.linalg.norm(z)<1e-5:z=np.array((0.,0,1))-y*y[2]
  x=normalized(np.cross(y,normalized(z)));return np.column_stack((x,y,np.cross(x,y)))
 
-def ground_parent(rest,parents,low=False):
- pp=dict(parents)
- if 'hp_ground_parent' in rest:pp['hp_ground_parent']=None;pp['bone_pelvis' if low else 'bone_root']='hp_ground_parent'
- return pp
-
 def wrap(rest,parents,stock):
- out=copy.deepcopy(rest);pp=ground_parent(rest,parents,'bone_root' not in rest);hp='hp_weapons';p=pp[hp]
+ out=copy.deepcopy(rest);pp=dict(parents);hp='hp_weapons';p=pp[hp]
  native=np.linalg.inv(stock[p])@stock[hp];desired=np.linalg.inv(out[p])@out[hp]
  out['hp_grip_parent']=out[p]@desired@np.linalg.inv(native);pp['hp_grip_parent']=p;pp[hp]='hp_grip_parent'
  return out,pp
@@ -50,14 +45,16 @@ class Rig:
   self.clip=read(root/'human_0/human_rifle_stand_idle_emote_full.msh');self.lowclip=read(root/'humanlz/humanlz_rifle_stand_idle_emote.msh')
 
  def pose(self,rest,low=False,root_scale=1.,clip=None):
-  parents=ground_parent(rest,self.lowparents if low else self.parents,low);stock=self.lowstock if low else self.stock;clip=clip or (self.lowclip if low else self.clip)
-  rest,parents=wrap(rest,parents,stock)
+  parents=self.lowparents if low else self.parents;stock=self.lowstock if low else self.stock;clip=clip or (self.lowclip if low else self.clip)
+  if not low:rest,parents=wrap(rest,parents,stock)
   out={}
   for n in ordered(parents):
    p=parents[n];local=np.linalg.inv(rest[p])@rest[n] if p else rest[n].copy();rows=clip.animation.get(crc(n))
    if rows and n in stock:
     ts,qs=rows;t=local[:3,3].copy()
-    if n in (('bone_pelvis','hp_weapons') if low else ('bone_root','hp_weapons')) and ts:t=ts[0][1].copy()
+    if low:
+     ref=np.linalg.inv(stock[p])@stock[n] if p else stock[n];t=local[:3,3]+ts[0][1]-ref[:3,3] if p else ts[0][1].copy()
+    elif n in ('bone_root','hp_weapons') and ts:t=ts[0][1].copy()
     if n==('bone_pelvis' if low else 'bone_root'):t*=root_scale
     if qs:local[:3,:3]=Rotation.from_quat(qs[0][1]).as_matrix()
     local[:3,3]=t
@@ -183,48 +180,19 @@ class Rig:
   if not np.isfinite(height) or height<=0:raise ValueError('Invalid upright skeleton height')
   return height
 
- def posed_meshes(self,meshes,rest,low=False,mesh_bind=None):
-  pose=self.pose(rest,low);mesh_bind=mesh_bind or rest;mat={n:pose[n]@np.linalg.inv(mesh_bind[n]) for n in mesh_bind if n in pose}
-  return [(m,np.array([sum((transform(v,mat[n])*w for n,w in row.items()),np.zeros(3)) for v,row in zip(m.positions,m.weights)])) for m in meshes if low or not m.lod]
-
- def sole_height(self,meshes,rest,low=False):
-  pose=self.pose(rest,low);mat={n:pose[n]@np.linalg.inv(rest[n]) for n in rest if n in pose};points=[]
-  suffix=('_calf',) if low else ('_foot','_toe')
-  for m in meshes:
-   if m.lod and not low:continue
-   for v,row in zip(m.positions,m.weights):
-    if sum(w for n,w in row.items() if n.endswith(suffix))<.4:continue
-    points.append(sum((transform(v,mat[n])*w for n,w in row.items()),np.zeros(3))[2])
+ def ground(self,meshes,rest,low=False):
+  pose=self.pose(rest,low);mat={n:pose[n]@np.linalg.inv(rest[n]) for n in rest};points=[]
+  for mesh in meshes:
+   for p,row in zip(mesh.positions,mesh.weights):
+    if not low and sum(w for n,w in row.items() if n.endswith(('_foot','_toe')))<.4:continue
+    points.append(sum(transform(p,mat[n])*w for n,w in row.items())[2])
   if not points:raise ValueError('Cannot identify support feet')
-  return float(min(points))
-
- def body_height(self,meshes,rest,mesh_bind=None):
-  """Sole to area-weighted upper head landmark in a common stock idle.
-
-  A 90% surface-area quantile suppresses thin antennas and isolated tips.
-  Triangle surface area, rather than vertex density, determines this landmark.
-  """
-  from .height import surface_quantile
-  triangles=[];soles=[]
-  for m,p in self.posed_meshes(meshes,rest,mesh_bind=mesh_bind):
-   head=np.array([r.get('bone_head',0) for r in m.weights]);chosen=m.triangles[np.min(head[m.triangles],axis=1)>=.5];triangles.extend(p[chosen])
-   soles.extend(v[2] for v,r in zip(p,m.weights) if sum(w for n,w in r.items() if n.endswith(('_foot','_toe')))>=.4)
-  if not triangles or not soles:raise ValueError('Height normalization needs weighted head surfaces and feet; choose Original height for an incomplete mesh')
-  return float(surface_quantile(np.asarray(triangles),.9)-min(soles))
-
- def stock_body_height(self):
-  sc=read(self.root.parents[1]/'sides/IMP/msh/imp_inf_stormtrooper.msh');meshes=[m for n in sc.nodes if n.kind==1 and not n.hidden for m in n.meshes]
-  return self.body_height(meshes,self.stock,sc.worlds())
-
- def bake_ground(self,meshes,rest,low=False):
-  if 'hp_ground_parent' in rest:raise ValueError('Ground offset has already been baked')
-  before=self.sole_height(meshes,rest,low);out=copy.deepcopy(rest);m=np.eye(4);m[2,3]=-before;out['hp_ground_parent']=m
-  error=self.sole_height(meshes,out,low)
-  if abs(error)>1e-5:raise ValueError('Native ground bake did not converge')
-  return out,dict(nativeRootScale=1.,bakedOffsetMeters=[0.,0.,-before],residualFootHeightMeters=error,stockRootMotionPreserved=True)
+  height=pose['bone_pelvis' if low else 'bone_root'][2,3];scale=(height-min(points))/height
+  if not .6<scale<1.4:raise ValueError(f'Ground calibration is outside supported bounds: {scale:.3f}')
+  return float(scale)
 
  def scene(self,name,rest,meshes,materials,low=False,bank=False):
-  parents=ground_parent(rest,self.lowparents if low else self.parents,low)
+  parents=self.lowparents if low else self.parents
   if bank:rest,parents=wrap(rest,parents,self.lowstock if low else self.stock)
   nodes=[Node('DummyRoot',local=np.eye(4))]
   if not bank:nodes.append(Node(name,'DummyRoot',np.eye(4),1,meshes))

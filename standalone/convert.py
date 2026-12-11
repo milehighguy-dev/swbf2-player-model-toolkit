@@ -75,12 +75,12 @@ def fit_height(rig,source,profile=None,bone_map=None,mode='stock'):
  built=rig.build(source,profile,bone_map);bind,low,meshes,lowfits,report=built
  if mode=='original':
   report['height']={'mode':'original','uniformScale':1.,'reference':None};return built
- target=rig.stock_body_height();original=rig.body_height(meshes,bind);factor=target/original
+ target=rig.skeletal_height(rig.stock);original=rig.skeletal_height(bind);factor=target/original
  if abs(factor-1)>1e-10:
   bind,low,meshes,lowfits,report=rig.build(scaled_source(source,factor),profile,bone_map)
- actual=rig.body_height(meshes,bind);error=actual-target
+ actual=rig.skeletal_height(bind);error=actual-target
  if abs(error)>1e-5:raise ValueError('Stock height fit did not converge within native precision')
- report['height']={'mode':'stock','uniformScale':factor,'measurement':'sole to 90% area-weighted head-surface landmark, shared stock rifle idle','originalBodyHeight':original,'stockBodyHeight':target,'convertedBodyHeight':actual,'heightError':error,'reference':'SDK stormtrooper model and human_0 standing rifle idle','sourceProportionsPreserved':True}
+ report['height']={'mode':'stock','uniformScale':factor,'measurement':'head joint to mean ankle joint, upright bind Z span','originalSkeletalHeight':original,'stockSkeletalHeight':target,'convertedSkeletalHeight':actual,'heightError':error,'reference':'SDK human_0 infantry skeleton, upright bind; bone_head and left/right bone_foot','sourceProportionsPreserved':True}
  return bind,low,meshes,lowfits,report
 
 
@@ -102,7 +102,6 @@ def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=pr
    image=image.convert('RGBA');digest=hashlib.sha256(image.tobytes()).hexdigest()[:12];filename=prefix+'_tex_'+digest+'.tga';image.save(folder/filename);size=image.size
   (folder/(filename+'.option')).write_text('-maps 6'+(' -format a8r8g8b8' if min(size)<4 else '')+'\n');new=prefix+'_mat_'+str(i);flags=material.flags|(8 if any(word in name.lower() for word in ('hair','cape','feather')) else 0);mats[new]=Material(new,Path(filename),flags);remap[name]=new
  for mesh in high+lowmeshes:mesh.material=remap[mesh.material]
- log('Baking native ground contact into both skeleton detail levels…');bind,ground_high=rig.bake_ground(high,bind);low,ground_low=rig.bake_ground(lowmeshes,low,True)
  highcount=check_meshes(high,bind);lowcount=check_meshes(lowmeshes,low);unit=prefix+'_inf_'+key
  for lowres,rest,parts,name in ((False,bind,high,unit),(True,low,lowmeshes,unit+'_low1')):
   scene=rig.scene(name,rest,parts,mats,lowres);scene.nodes.append(Node('sv_'+name,'DummyRoot',np.eye(4),1,shadow(parts,next(iter(mats))),True));path=folder/(name+'.msh');save(path,scene)
@@ -110,7 +109,7 @@ def convert(source,sdk,output,key=None,prefix='port',compile_native=False,log=pr
   check=read(path);check_meshes([m for n in check.nodes for m in n.meshes],rest)
   for a,b in zip(parts,[m for n in check.nodes if n.name==name for m in n.meshes]):
    if not np.array_equal(a.triangles,b.triangles) or not np.allclose(a.uv,b.uv,atol=1e-6) or not np.allclose(a.positions,b.positions,atol=1e-6):raise ValueError('MSH round-trip geometry mismatch')
- bank='p'+hashlib.sha256((unit+source.suffix).encode()+b''.join(np.round(rest[n],7).astype('<f8').tobytes() for rest in (bind,low) for n in sorted(rest))).hexdigest()[:6]
+ log('Measuring foot contact under stock idle animations…');root_scale=rig.ground(high,bind);low_scale=rig.ground(lowmeshes,low,True);bank='p'+hashlib.sha256((unit+source.suffix).encode()).hexdigest()[:4]
  banks=[]
  for lowres,rest,name in ((False,bind,bank),(True,low,bank+'lz')):
   save(output/'skeleton_banks'/name/'basepose.msh',rig.scene(name,rest,[],{},lowres,True),animation=True);banks.append(name)
@@ -119,7 +118,8 @@ GeometryName = "{unit}"
 GeometryLowRes = "{unit}_low1"
 SkeletonName = "{bank}"
 SkeletonLowRes = "{bank}lz"
-// Native scale and ground contact are baked; omit ODF scale overrides.
+SkeletonRootScale = {root_scale:.8f}
+SkeletonRootScaleLowRes = {low_scale:.8f}
 // Stock infantry animation inheritance: omit AnimationName.
 '''
  models=[unit,unit+'_low1'];fpm_profile=options.get('first_person_profile','auto')
@@ -132,7 +132,7 @@ SkeletonLowRes = "{bank}lz"
  else:report['firstPerson']=dict(exported=False,reason='No matching calibrated preset was selected')
  (output/'handoff'/(key+'.properties')).write_text(properties)
  (output/'req'/(key+'.req')).write_text('ucft\n{\n REQN\n {\n  "model"\n  "'+unit+'"\n  "'+unit+'_low1"\n }\n}\n')
- report.update(sourceGame=src.metadata['game'],sourceMetadata=src.metadata,source=str(source),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',groundContact=dict(high=ground_high,low=ground_low),nativeScale=1.,skeletonBank=bank,installed=False,blenderRequired=False)
+ report.update(sourceGame=src.metadata['game'],sourceMetadata=src.metadata,source=str(source),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',skeletonRootScale=root_scale,skeletonRootScaleLowRes=low_scale,skeletonBank=bank,installed=False,blenderRequired=False)
  write_json(output/'conversion_report.json',report);write_json(output/'source_validation.json',dict(validated=True,highTriangles=highcount,lowTriangles=lowcount,maxInfluences=3,proportionsPreserved=report['maximumBoneLengthErrorMeters']<1e-5))
  write_json(output/'animation_report.json',dict(banks=banks,clips=[],customMotionClips=0))
  write_json(output/'handoff/manifest.json',dict(units=[dict(key=key,models=models)],sourceFiles=sorted(p.name for p in folder.iterdir()),installed=False))

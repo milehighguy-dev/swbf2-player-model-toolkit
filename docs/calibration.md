@@ -4,13 +4,11 @@ Automatic conversion is selected by source format, never by a character or file 
 
 ## Height policy
 
-Stock height is the default for every source format. Joint names alone do not guarantee the same anatomical pivot across games or GOH rig families. The converter therefore checks the source body and SDK stormtrooper in the same standing rifle idle. The height landmark is the 90th percentile of head surface area above the weighted foot sole, using triangles whose vertices are at least half head-weighted. The triangle-area height distribution is integrated directly, so vertex density does not bias the measurement. Thin antennas and isolated tips do not set the height the way a maximum vertex did. Heads with unusually large appendages can still require an authored choice; Original source height remains available.
+Stock height is the default for every source format. Its factor comes entirely from skeletons: compare the Z span from `bone_head` to the mean of `bone_l_foot` and `bone_r_foot` in the upright retargeted bind against the same joints in the SDK `human_0` infantry reference. The common retargeted frame has Z up. Mesh extrema, antenna tips, hats, hair, horns, weapons, idle animation and root lift do not enter this measurement. The head joint is an anatomical reference, not the top of the skull; species-specific heads and headwear retain their own size relative to the body.
 
-Apply one uniform factor to source vertices and joint/socket translations, then rebuild both skeleton detail levels. This preserves proportions, topology, UVs, normals and weights. Wrist poses and weapon attachments are recalculated from the scaled source. The report records the original/reference/final body landmarks, factor and residual. This matches comparable body size, rather than claiming every species has an identical skull shape or joint layout.
+Apply the resulting single uniform factor to source vertices and all bone/socket translations, then rebuild both skeleton detail levels. This is a skeleton-derived physical conversion scale, not a per-character mesh sculpt or a runtime `SkeletonRootScale` trick. Original proportions, topology, UVs, normals and skin weights are retained. Wrist poses and weapon attachments are recalculated; native grip offsets keep native dimensions. The report records original, reference and final skeletal spans, applied factor and residual error. The final skeletal span must match within native precision.
 
-Ground contact is baked into `hp_ground_parent`, one static native parent above the animated root. Its base translation cancels the measured sole offset at default root scale 1; the animation root keeps BF2's original translation tracks. Both model inverse binds and the custom skeleton contain the same parent, with the original bone bind worlds retained. High and low detail receive independent baked contact offsets. The helper has no custom motion clip and remains within the native 32-joint animation budget. The preview sampler implements the same parent hierarchy.
-
-Generated ODF properties omit `SkeletonRootScale`, `SkeletonRootScaleLowRes` and `GeometryScale`. Remove old scale overrides when replacing an earlier export, or the baked contact would be adjusted a second time. Original source height disables size normalization but still bakes foot contact. `groundContact` in the report records native scale 1, baked offsets and contact residuals.
+Choose Original source height in the app or `--height original` on the CLI to disable height normalization. `SkeletonRootScale` remains a separate ground-contact setting and does not uniformly scale the character.
 
 ## Source hierarchy and bind poses
 
@@ -42,7 +40,7 @@ The hand and attachment binds are adjusted together so their relative matrix sta
 
 ## Feet and low detail
 
-Boot geometry determines where an ankle's sole actually lies. Automatic conversion measures the dominant downward-facing support faces, corrects the ankle/toe inverse binds, and verifies the resulting support tilt in the stock idle. This is deterministic geometric measurement, not a saved per-character angle. Ground contact is baked separately for full and low detail at native root scale 1. The low skeleton has no ankle/hand tracks, so its collapsed limbs retain the full-detail neutral contact through compensated geometry.
+Boot geometry determines where an ankle's sole actually lies. Automatic conversion measures the dominant downward-facing support faces, corrects the ankle/toe inverse binds, and verifies the resulting support tilt in the stock idle. This is deterministic geometric measurement, not a saved per-character angle. Ground height sets separate full/low `SkeletonRootScale` values. The low skeleton has no ankle/hand tracks, so its collapsed limbs retain the full-detail neutral contact through compensated geometry.
 
 ## First-person arms
 

@@ -22,7 +22,6 @@ def validate(output):
  for tag,body in rs:
   if tag!=b'skel':continue
   d=dict(fields(body));n=d[b'INFO'].split(b'\0')[0].decode();names,frames=native_frames(d)
-  if any(not name for name in names) or len(names)!=len(set(names)):raise ValueError('Compiled skeleton has missing or duplicate joint names: '+n)
   if len(names)>32:raise ValueError('Native skeleton exceeds BF2 32-bone limit: '+n)
   source=output/'msh'/(n+'.msh')
   if not source.exists():continue
