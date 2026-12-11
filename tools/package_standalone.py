@@ -22,7 +22,7 @@ def package():
  entries.update({'docs/'+p.name:p for p in (ROOT/'docs').glob('*.md')})
  with zipfile.ZipFile(destination,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
   for name,path in sorted(entries.items()):archive.write(path,name)
- digest=hashlib.sha256(destination.read_bytes()).hexdigest();destination.with_suffix('.zip.sha256').write_text(digest+'  '+destination.name+'\n')
+ digest=hashlib.sha256(destination.read_bytes()).hexdigest();destination.with_suffix('.zip.sha256').write_text(digest+'  '+destination.name+'\n',encoding='utf-8',newline='\n')
  (ROOT/'dist/package_manifest.json').write_text(json.dumps(dict(version=__version__,files=sorted(entries),zipSHA256=digest,bf2ReferenceBundleIncluded=True,nativeBuildUtilitiesIncluded=True,sourceGameAssetsIncluded=False,blenderIncluded=False),indent=2))
  print(destination);print('Bytes:',destination.stat().st_size);print('SHA256:',digest)
  return destination

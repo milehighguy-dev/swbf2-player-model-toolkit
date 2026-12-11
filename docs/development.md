@@ -43,3 +43,9 @@ The executable is written to `dist/SWBF2PlayerToolkit.exe`. The build embeds the
 
 
 For detailed checks, see [validation](validation.md). For archived Blender authoring, see the [legacy workflow](legacy-blender.md).
+
+## Publishing a Windows release
+
+Set `standalone.__version__` to the release version, commit the changes, then push a matching `vMAJOR.MINOR.PATCH` tag. The Windows workflow checks that the tag matches the app version, runs the tests, audits the source, builds and checks the executable, and packages the ZIP. After those steps succeed, a separate job verifies the ZIP/checksum and attaches both files to a GitHub Release. Public release downloads do not require a GitHub sign-in.
+
+Pushes to `main` and manual workflow runs still produce Actions artifacts without publishing a release. Re-running a successful tag build refreshes that release's ZIP and checksum.

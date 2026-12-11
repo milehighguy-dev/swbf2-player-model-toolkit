@@ -71,7 +71,7 @@ class WorkflowTests(unittest.TestCase):
    def fake_convert(source,sdk,output,**options):output.mkdir();return {'compile':options['compile_native']}
    with patch('standalone.convert.convert',side_effect=fake_convert),patch('standalone.workflow.save_settings'):
     report=guided_convert(source,output,sdk=sdkroot,question=lambda q:True,log=lambda _:None)
-   self.assertEqual((output/'keep.txt').read_text(),'keep');self.assertTrue(report['compile']);self.assertEqual(Path(report['output']),output/'sample')
+   self.assertEqual((output/'keep.txt').read_text(),'keep');self.assertTrue(report['compile']);self.assertTrue(Path(report['output']).samefile(output/'sample'))
 
  def test_missing_bundle_stops_without_writing_output_or_requesting_sdk(self):
   with tempfile.TemporaryDirectory() as tmp:

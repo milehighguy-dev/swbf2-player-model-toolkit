@@ -6,7 +6,7 @@ The portable Windows app includes its runtime, BF2 skeletons, and build tools. *
 
 ## Get started
 
-1. Open the latest successful [Windows build](https://github.com/milehighguy-dev/swbf2-player-model-toolkit/actions/workflows/windows.yml) and download its **SWBF2PlayerToolkit-Windows-x64** artifact. GitHub requires sign-in to download artifacts.
+1. Download the **Windows-x64.zip** from the [latest release](https://github.com/milehighguy-dev/swbf2-player-model-toolkit/releases/latest).
 2. Extract the portable ZIP and run **SWBF2PlayerToolkit.exe**.
 3. Choose **Input** and **Output**, then click **Convert character**. Leave **Base name** empty for automatic naming.
 
