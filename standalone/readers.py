@@ -263,19 +263,53 @@ def read_fbx(path,**options):
  raw_materials=json.loads(Path(options['source_materials']).read_text()) if options.get('source_materials') else {}
  inventory=json.loads(Path(options['asset_inventory']).read_text()) if options.get('asset_inventory') else {}
  if options.get('asset_inventory'):inv={r['object']:r for r in json.loads(Path(options['asset_inventory']).read_text())['renderers']}
- root=Path(options.get('texture_root',Path(path).parent));materials={};meshes=[]
+ from .goh_hands import select as select_hands,renderer_info,hand_key
+ def hierarchy(i):
+  result=[]
+  while i in models:result.append(label(models[i]));i=parent[i]
+  return result
+ def visibility(i):
+  if i not in models:return None
+  props=sub(models[i],'Properties70')
+  value=next((p[1][4] for p in props[2] if p[1][0]=='Visibility' and len(p[1])>4),None) if props else None
+  return None if value is None else bool(value)
+ candidates=[];hand_records={};socket_only=set()
+ def anatomical_weight_bone(i):
+  while i in models:
+   target=MAPS['goh'].get(names[i])
+   if target:return target
+   i=parent[i]
+  return None
  for gid,geo in objects.items():
   if geo[0]!='Geometry' or len(geo[1])<3 or geo[1][2]!='Mesh':continue
-  owner=owners.get(gid);name=names.get(owner,label(geo));info=inv.get(label(models[owner]) if owner in models else name,{})
+  owner=owners.get(gid);name=names.get(owner,label(geo));rawname=label(models[owner]) if owner in models else name;chain=hierarchy(owner)
+  info=renderer_info(inventory,rawname,chain) if hand_key(rawname) else inv.get(rawname,{})
   if below_socket(owner):excluded.append(name);continue
-  if 'shadow' in name.lower() or info and not(info.get('effectiveActive',True) and info.get('enabled',True)):continue
+  if 'shadow' in name.lower():continue
   skins=[i for i in children.get(gid,[]) if objects.get(i,('',[],[]))[0]=='Deformer'];clusters=[objects[c] for skin in skins for c in children.get(skin,[]) if objects[c][1][2]=='Cluster']
   if not clusters:continue # Rigid props/effects are not character skin.
   weighted=[]
   for cluster in clusters:
    if np.any(np.asarray(val(cluster,'Weights',[]))>1e-8):weighted.extend(i for i in children.get(cluster[1][0],[]) if i in models)
-  if weighted and all(below_socket(i) for i in weighted):excluded.append(name);continue
+  arm_bones={anatomical_weight_bone(i) for i in weighted};handeligible=bool(hand_key(rawname) and arm_bones and arm_bones<={'bone_l_hand','bone_r_hand','bone_l_forearm','bone_r_forearm'})
+  if weighted and all(below_socket(i) for i in weighted):
+   if not handeligible:excluded.append(name);continue
+   socket_only.add(owner)
   if primary is not None and weighted and any(roots[i]!=primary for i in weighted):secondary.append(name);continue
+  candidates.append((gid,geo,owner,name,info,clusters))
+  up=parent.get(owner);parentvisible=True
+  while up in models:
+   if visibility(up) is False:parentvisible=False;break
+   up=parent[up]
+  sides={b.split('_')[1] for b in arm_bones if b};skinsides={'l':'left','r':'right'};skinside=skinsides[next(iter(sides))] if len(sides)==1 and next(iter(sides)) in skinsides else 'both'
+  hand_records[owner]=dict(id=owner,name=rawname,hierarchy=chain,info=info,visible=visibility(owner),parentVisible=parentvisible,handEligible=handeligible,skinSide=skinside)
+ hand_overrides,hand_report=select_hands(list(hand_records.values()),inventory,options.get('hand_pose','source'),options.get('question'),options.get('_hand_answers'))
+ root=Path(options.get('texture_root',Path(path).parent));materials={};meshes=[]
+ for gid,geo,owner,name,info,clusters in candidates:
+  if owner in socket_only and owner not in hand_overrides:excluded.append(name);continue
+  if owner in hand_overrides:
+   if not hand_overrides[owner]:continue
+  elif info and not(info.get('effectiveActive',True) and info.get('enabled',True)):continue
   weapon_bones={names[i] for i in models if below_socket(i)}
   positions=np.asarray(val(geo,'Vertices')).reshape(-1,3);weights=[{} for _ in positions];geomworld=None
   for cluster in clusters:
@@ -336,14 +370,17 @@ def read_fbx(path,**options):
     effects=goh_effects(key,root,profile,raw_materials.get(key),inventory,fbx_effects)
     materials[key]=Material(key,texture(root,texname),effects=effects)
    candidates=[t for t,m in zip(tri,trianglemat) if m==mid]
-   kept=[t for t in candidates if not any(any(n in weapon_bones and w>1e-8 for n,w in weights[int(control[i])].items()) for i in t)]
+   # Some actual hand alternatives use wrist-descendant socket controls for
+   # skinning. Retain those vertices in confirmed hand groups; ordinary weapon
+   # meshes and mixed body/weapon surfaces retain the existing exclusion rule.
+   kept=candidates if owner in hand_overrides else [t for t in candidates if not any(any(n in weapon_bones and w>1e-8 for n,w in weights[int(control[i])].items()) for i in t)]
    removed=len(candidates)-len(kept)
    if removed:weapon_triangles[name]=weapon_triangles.get(name,0)+removed
    if not kept:continue
    tris=np.array(kept);used=np.unique(tris);remap=np.full(len(control),-1,int);remap[used]=np.arange(len(used));lod=int(info.get('lodLevel',0) or 0)
    meshes.append(Mesh(f'{name}_{mid}',ps[control[used]],normal[used],uv[used],remap[tris],[weights[int(control[i])] for i in used],key,lod))
  if not meshes:raise ValueError('No skinned GOH character geometry found')
- return Source(meshes,materials,world,parents,dict(game='goh',authoredLODs=sorted({m.lod for m in meshes}),reader='native binary FBX',weaponSockets=sockets,excludedWeaponMeshes=sorted(excluded),bindMatrixCount=len(bind),modelHierarchyPreserved=True,primaryRig=names.get(primary),prefabWristPose=wrist_pose,excludedSecondaryRigMeshes=sorted(secondary),excludedWeaponTriangles=weapon_triangles))
+ return Source(meshes,materials,world,parents,dict(game='goh',authoredLODs=sorted({m.lod for m in meshes}),reader='native binary FBX',weaponSockets=sockets,excludedWeaponMeshes=sorted(excluded),bindMatrixCount=len(bind),modelHierarchyPreserved=True,primaryRig=names.get(primary),prefabWristPose=wrist_pose,excludedSecondaryRigMeshes=sorted(secondary),excludedWeaponTriangles=weapon_triangles,gohHandVariants=hand_report))
 
 def load(path,**options):
  ext=Path(path).suffix.lower()

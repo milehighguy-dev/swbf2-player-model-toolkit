@@ -52,6 +52,18 @@ Use a self-contained humanoid/NPC model for a complete character. Separate body/
 
 Select **Texture folder** if textures are stored separately. Automatic GOH conversion uses the source skeleton, bind matrices and authored `Left_wpnJNT` / `Right_wpnJNT` sockets. It does not inspect character filenames or select actor-specific hand, grip or foot corrections. Unusual bone naming requires an explicit bone map. Historical calibrations remain available only when selected explicitly.
 
+### GOH open and closed hands
+
+When an FBX contains matching hand alternatives, the app shows one selection list for each available hand. The list displays the complete source mesh names. Select one and press **Continue**, or **Cancel** to stop. The suggested choice follows the original enabled renderer when that state is available. Hands without alternatives are left as supplied. The choice selects the original mesh, UVs and weights; it does not reshape or re-pose the hand, and it feeds low-detail models, shadow volumes and first-person arm export.
+
+Some exports include additional named poses, such as pointing or kissing hands. All available alternatives appear together in the same list; only the selected pose is exported. Options come from the source FBX, without character-specific rules. If a closed hand does not exist, `--hands closed` reports that rather than inventing one. Unlabelled left/right hands are distinguished by their source arm skin bindings.
+
+Under **Advanced options → GOH hands**, choose **Source default**, **Open**, or **Closed** to skip the questions. Equivalent CLI options are `--hands source`, `--hands open`, and `--hands closed`; the default is `--hands ask`. A model with separate left/right alternatives gets separate questions. A combined two-hand mesh gets one choice.
+
+The command line displays the same options as a numbered list. For unattended conversion, answer the reported question ID with its option value, for example `--answer goh_hand_left_<id>=point`.
+
+Keep the extracted FBX and metadata together. Nearby renderer metadata is discovered automatically; `--asset-inventory PATH` supplies it explicitly. If the FBX contains both alternatives but the enabled state was not extracted, the toolkit can still offer the original meshes for selection. **Source default** requires an unambiguous recorded state. If the FBX export omitted the alternate geometry, the toolkit cannot recover it from visibility metadata alone; export the inactive meshes too.
+
 ## Output
 
 Conversions save only usable assets and **one `conversion.log`**:

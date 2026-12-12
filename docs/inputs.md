@@ -77,6 +77,8 @@ For example, `{"body_mat": {"mainTexture": "body_diffuse"}}` resolves `body_diff
 
 Optional `asset_inventory` metadata can contain a `renderers` list with `object`, `effectiveActive` and `enabled` fields to hide inactive variants. A nonnegative integer `lodLevel` on a renderer identifies its original LOD; enabled lower levels remain eligible even when inactive for the current view. Unity extraction does not always expose LOD metadata, so keep clear LOD names or use a reviewed scene with explicit mesh lists when needed. Shadow meshes and `pilf` meshes are excluded. Original black vertex channels are shader masks and are omitted from the BF2 export. Unity material/shader effects are not reproduced.
 
+GOH hand/fist alternatives can be selected with `--hands ask|source|open|closed` (or the app's GOH hands setting). Both original skinned alternatives must exist in the FBX. Matching source mesh/side/LOD names identify a pair; `hierarchy` and renderer state in the extraction inventory identify its source default. Selection overrides visibility only for that pair, never for disabled parent costumes or unrelated props. Without alternatives, the source geometry is retained.
+
 ## Jedi Academy: GLM, GLA and skin files
 
 Extract your installed game's PK3 contents to a local asset root, retaining `models`, `textures` and related directories. The GLM's requested GLA skeleton, selected `.skin` file and referenced diffuse textures must be available under that root. Treat any downloaded mod's permissions separately.

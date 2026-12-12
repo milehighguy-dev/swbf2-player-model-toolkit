@@ -34,6 +34,8 @@ The SDK contact is measured in stock hand-local space. No source palm centroid i
 
 GOH weapon-prefab child offsets (including a `gun_JNT`) are weapon-specific. They are not copied into the character attachment. Weapon geometry beneath a socket, or geometry weighted entirely to socket descendants, is excluded from the character. A ported weapon still needs its own correctly authored BF2 grip origin.
 
+Confirmed alternate hand surfaces are an exception to the socket-weight exclusion: some GOH hands use wrist-descendant weapon/socket controls for their skin weights. They retain their original geometry and weights at input; the existing ancestor mapping transfers these influences to the BF2 hand. Detection requires an actual hand-pose group and arm-only skin bindings, rather than an actor-specific rule. Attached weapons and mixed body/weapon surfaces keep the normal exclusion behavior.
+
 BF2 uses absolute animated `hp_weapons` tracks. A static `hp_grip_parent` factors the custom bind delta around the inherited stock track; it is native skeleton data, not a runtime function or custom motion clip. The preview pose sampler uses the same factoring.
 
 ## Authored wrist roll

@@ -3,7 +3,7 @@ import io,json,tempfile,unittest
 from contextlib import redirect_stderr,redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
-from standalone.workflow import select_model,NeedsInput,Cancelled,guided_convert,MARKER
+from standalone.workflow import select_model,NeedsInput,Cancelled,guided_convert,MARKER,choose
 from standalone.archive import prepared_jka_input
 from test_archive import glm,archive,self_contained
 from toolkit import main
@@ -103,6 +103,13 @@ class WorkflowTests(unittest.TestCase):
    with patch('standalone.workflow.guided_convert',return_value={'output':'result'}) as convert,redirect_stdout(io.StringIO()):
     self.assertEqual(main(args),0);self.assertIsNone(convert.call_args.kwargs['sdk']);self.assertIsNone(convert.call_args.kwargs['compile_native'])
 
+ def test_cli_exposes_goh_hand_choice_and_optional_inventory(self):
+  with patch('standalone.workflow.guided_convert',return_value={'output':'result'}) as convert,redirect_stdout(io.StringIO()):
+   self.assertEqual(main(['sample.fbx','result','--hands','closed','--asset-inventory','source.json']),0)
+   self.assertEqual(convert.call_args.kwargs['hand_pose'],'closed');self.assertEqual(convert.call_args.kwargs['asset_inventory'],'source.json')
+  with patch('standalone.workflow.guided_convert',return_value={'output':'result'}) as convert,redirect_stdout(io.StringIO()):
+   self.assertEqual(main(['sample.fbx','result']),0);self.assertEqual(convert.call_args.kwargs['hand_pose'],'ask')
+
  def test_cli_returns_structured_question_and_accepts_resumed_answer(self):
   q=dict(id='model_123',text='Use character A?',kind='yes_no',default=False)
   def fake(*args,question=None,**kwargs):
@@ -113,5 +120,29 @@ class WorkflowTests(unittest.TestCase):
    result=json.loads(err.getvalue());self.assertEqual(result['status'],'needs_input');self.assertEqual(result['question']['id'],q['id'])
   with patch('standalone.workflow.guided_convert',side_effect=fake),redirect_stdout(io.StringIO()):
    self.assertEqual(main(['a.pk3','result','--non-interactive','--answer','model_123=yes']),0)
+
+ def test_cli_choice_exposes_full_options_and_accepts_option_value(self):
+  options=[dict(value='open',label='original_full_openhand_mesh'),dict(value='point',label='original_full_pointhand_mesh')]
+  def fake(*args,question=None,**kwargs):
+   self.assertEqual(choose(question,'hand_123','Choose a hand.',options,'open'),'point')
+   return {'output':'result'}
+  with patch('standalone.workflow.guided_convert',side_effect=fake),redirect_stderr(io.StringIO()) as err:
+   self.assertEqual(main(['a.fbx','result','--non-interactive']),2)
+   q=json.loads(err.getvalue())['question'];self.assertEqual(q['kind'],'choice');self.assertEqual(q['choices'],options)
+  with patch('standalone.workflow.guided_convert',side_effect=fake),redirect_stdout(io.StringIO()):
+   self.assertEqual(main(['a.fbx','result','--non-interactive','--answer','hand_123=point']),0)
+  with patch('standalone.workflow.guided_convert',side_effect=fake),redirect_stderr(io.StringIO()) as err:
+   self.assertEqual(main(['a.fbx','result','--non-interactive','--answer','hand_123=yes']),1)
+   self.assertIn('must be one of',err.getvalue())
+
+ def test_cli_choice_lists_names_and_retries_invalid_number(self):
+  options=[dict(value='open',label='complete_openhand_mesh'),dict(value='kiss',label='complete_kisshand_mesh')]
+  def fake(*args,question=None,**kwargs):
+   self.assertEqual(choose(question,'hand','Choose a hand.',options,'open'),'kiss')
+   return {'output':'result'}
+  with patch('standalone.workflow.guided_convert',side_effect=fake),patch('builtins.input',side_effect=['99','2']),redirect_stdout(io.StringIO()) as out:
+   self.assertEqual(main(['a.fbx','result','--interactive']),0)
+   self.assertIn('1. complete_openhand_mesh',out.getvalue());self.assertIn('2. complete_kisshand_mesh',out.getvalue())
+   self.assertIn('Choose a listed number',out.getvalue())
 
 if __name__=='__main__':unittest.main()

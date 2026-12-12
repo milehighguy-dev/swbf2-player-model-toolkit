@@ -24,6 +24,15 @@ def ask(callback,id,text,default=False,kind='yes_no',**extra):
  if answer is None:raise Cancelled('Conversion cancelled.')
  return answer
 
+def choose(callback,id,text,choices,default=None):
+ """Select one stable option value, shared by GUI and unattended callers."""
+ values=[c['value'] for c in choices]
+ if not values or len(set(values))!=len(values):raise ValueError('Choice options must have unique values.')
+ if default is not None and default not in values:raise ValueError('Choice default is not an available option.')
+ answer=ask(callback,id,text,default,kind='choice',choices=choices)
+ if not isinstance(answer,str) or answer not in values:raise ValueError('Answer '+id+' must be one of: '+', '.join(values)+'.')
+ return answer
+
 def select_model(models,root,callback=None):
  models=sorted(models);root=Path(root)
  if len(models)==1:return models[0]
@@ -119,6 +128,7 @@ def guided_convert(source,output,sdk=None,compile_native=None,question=None,log=
    root=Path(options.get('texture_root',source.parent))
    candidates=sorted(p for p in root.rglob('*') if p.is_file() and p.suffix.lower() in ('.tpc','.tga','.png','.dds') and re.fullmatch(re.escape(source.stem)+r'\d*',p.stem,re.I))
    options['_diffuse_candidates']=candidates
+  options.setdefault('hand_pose','ask')
   report=convert(source,sdk,output,compile_native=compile_native,log=log,question=question,**options)
   if preparation:
    report['source']=str(original);report['sourcePreparation']=preparation

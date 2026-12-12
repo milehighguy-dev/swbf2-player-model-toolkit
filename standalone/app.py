@@ -2,8 +2,38 @@
 import os,queue,threading,traceback
 from pathlib import Path
 import tkinter as tk
-from tkinter import ttk,filedialog,messagebox
+from tkinter import ttk,filedialog,messagebox,font as tkfont
 from .workflow import guided_convert,read_settings,Cancelled
+
+def choice_dialog(parent,question):
+ """One modal list for a set of mutually exclusive options."""
+ dialog=tk.Toplevel(parent);dialog.title('Choose an option');dialog.transient(parent);dialog.resizable(True,False)
+ outer=ttk.Frame(dialog,padding=18);outer.pack(fill='both',expand=True)
+ ttk.Label(outer,text=question['text'],wraplength=500,justify='left').pack(anchor='w',pady=(0,12))
+ frame=ttk.Frame(outer);frame.pack(fill='both',expand=True)
+ options=question['choices'];selected=next((i for i,c in enumerate(options) if c['value']==question.get('default')),0)
+ listfont=tkfont.Font(family='Segoe UI',size=11)
+ items=tk.Listbox(frame,height=min(10,len(options)),exportselection=False,font=listfont,activestyle='dotbox',selectmode='browse')
+ items.grid(row=0,column=0,sticky='nsew');frame.columnconfigure(0,weight=1)
+ if len(options)>10:
+  scroll=ttk.Scrollbar(frame,orient='vertical',command=items.yview);scroll.grid(row=0,column=1,sticky='ns');items.configure(yscrollcommand=scroll.set)
+ horizontal=ttk.Scrollbar(frame,orient='horizontal',command=items.xview);horizontal.grid(row=1,column=0,sticky='ew');items.configure(xscrollcommand=horizontal.set)
+ for option in options:items.insert('end',option['label'])
+ items.selection_set(selected);items.activate(selected);items.see(selected)
+ result=None
+ def accept(event=None):
+  nonlocal result
+  selection=items.curselection()
+  if selection:result=options[selection[0]]['value'];dialog.destroy()
+ def cancel(event=None):dialog.destroy()
+ buttons=ttk.Frame(outer);buttons.pack(fill='x',pady=(14,0))
+ cancel_button=ttk.Button(buttons,text='Cancel',command=cancel);cancel_button.pack(side='right')
+ ttk.Button(buttons,text='Continue',command=accept).pack(side='right',padx=(0,8))
+ dialog.bind('<Return>',lambda event:cancel() if dialog.focus_get()==cancel_button else accept());dialog.bind('<Escape>',cancel);items.bind('<Double-Button-1>',accept);dialog.protocol('WM_DELETE_WINDOW',cancel)
+ dialog.update_idletasks();width=min(dialog.winfo_screenwidth()-80,max(420,dialog.winfo_reqwidth(),max(listfont.measure(option['label']) for option in options)+70));height=dialog.winfo_reqheight()
+ x=parent.winfo_rootx()+max(0,(parent.winfo_width()-width)//2);y=parent.winfo_rooty()+max(0,(parent.winfo_height()-height)//2)
+ dialog.geometry(f'{width}x{height}+{x}+{y}');dialog.grab_set();items.focus_set();parent.wait_window(dialog)
+ return result
 
 class Application:
  def __init__(self,window):
@@ -11,11 +41,18 @@ class Application:
   settings=read_settings()
   window.title('SWBF2 Player Model Toolkit');window.geometry('860x650');window.minsize(760,600)
   style=ttk.Style();style.theme_use('clam');style.configure('TLabel',font=('Segoe UI',10));style.configure('TButton',font=('Segoe UI',10),padding=7);style.configure('TEntry',padding=5);style.configure('Title.TLabel',font=('Segoe UI Semibold',21));style.configure('Sub.TLabel',foreground='#515a68')
-  outer=ttk.Frame(window,padding=24);outer.pack(fill='both',expand=True)
+  shell=ttk.Frame(window);shell.pack(fill='both',expand=True)
+  canvas=tk.Canvas(shell,highlightthickness=0);scroll=ttk.Scrollbar(shell,orient='vertical',command=canvas.yview);canvas.configure(yscrollcommand=scroll.set)
+  scroll.pack(side='right',fill='y');canvas.pack(side='left',fill='both',expand=True)
+  outer=ttk.Frame(canvas,padding=24);content=canvas.create_window((0,0),window=outer,anchor='nw')
+  outer.bind('<Configure>',lambda e:canvas.configure(scrollregion=canvas.bbox('all')))
+  canvas.bind('<Configure>',lambda e:canvas.itemconfigure(content,width=e.width))
+  window.bind('<MouseWheel>',lambda e:canvas.yview_scroll(-int(e.delta/120),'units') if not isinstance(e.widget,ttk.Combobox) else None)
   ttk.Label(outer,text='Player Model Toolkit',style='Title.TLabel').pack(anchor='w')
   ttk.Label(outer,text='GOH · Jedi Academy · Bounty Hunter · KOTOR → Battlefront II',style='Sub.TLabel').pack(anchor='w',pady=(3,20))
   self.source=tk.StringVar();self.destination=tk.StringVar(value=settings.get('destination',str(Path.home()/'Documents/SWBF2 Ports')));self.base_name=tk.StringVar();self.model_name=tk.StringVar();self.texture_name=tk.StringVar();self.skeleton_name=tk.StringVar()
   self.textures=tk.StringVar();self.diffuse=tk.StringVar();self.profile=tk.StringVar(value='Automatic');self.height=tk.StringVar(value='Stock BF2 height');self.first_person=tk.StringVar(value='Automatic');self.native=tk.BooleanVar(value=True)
+  self.hands=tk.StringVar(value='Ask when available')
   row=self.row(outer,'Input',self.source,self.choose_source)
   ttk.Button(row,text='Folder…',command=lambda:self.choose_folder(self.source)).pack(side='left',padx=(6,0))
   self.row(outer,'Output',self.destination,lambda:self.choose_folder(self.destination))
@@ -29,6 +66,7 @@ class Application:
    row=ttk.Frame(self.advanced);row.pack(fill='x',pady=3);ttk.Label(row,text=label,width=21).pack(side='left');ttk.Entry(row,textvariable=variable).pack(side='left',fill='x',expand=True)
   for label,variable,values in [
    ('Character height',self.height,['Stock BF2 height','Original source height']),
+   ('GOH hands',self.hands,['Ask when available','Source default','Open','Closed']),
    ('Skeleton calibration',self.profile,['Automatic','goh_auto','goh','goh_large','goh_hondo_gl','goh_klatooinian','jka','jka_gran','swbh','kotor']),
    ('First-person arms',self.first_person,['Automatic','None','bone','rodian','gran','weequay','nikto','hondo','quarren','klatooinian'])]:
    row=ttk.Frame(self.advanced);row.pack(fill='x',pady=3);ttk.Label(row,text=label,width=21).pack(side='left');ttk.Combobox(row,textvariable=variable,state='readonly',values=values).pack(side='left',fill='x',expand=True)
@@ -109,6 +147,7 @@ class Application:
   if not source or not Path(source).exists():messagebox.showerror('Choose an input','Choose a supported character model, source folder, or JKA download.',parent=self.window);return
   if not dest:messagebox.showerror('Choose an output','Choose where to save the conversion.',parent=self.window);return
   options={'height_mode':'stock' if self.height.get()=='Stock BF2 height' else 'original','first_person_profile':'auto' if self.first_person.get()=='Automatic' else self.first_person.get().lower()}
+  options['hand_pose']={'Ask when available':'ask','Source default':'source','Open':'open','Closed':'closed'}[self.hands.get()]
   if self.textures.get():options['texture_root']=self.textures.get()
   if self.diffuse.get():options['diffuse_override']=self.diffuse.get()
   if self.profile.get()!='Automatic':options['calibration_profile']=self.profile.get()
@@ -134,6 +173,7 @@ class Application:
      q,event,response=value;self.status.set('Waiting for your choice…')
      try:
       if q['kind']=='yes_no':answer=messagebox.askyesnocancel('A quick choice',q['text'],parent=self.window,default='yes' if q['default'] else 'no')
+      elif q['kind']=='choice':answer=choice_dialog(self.window,q)
       elif q['kind']=='directory':answer=filedialog.askdirectory(parent=self.window,title=q['text']) or None
       else:answer=filedialog.askopenfilename(parent=self.window,title=q['text']) or None
       response['answer']=answer

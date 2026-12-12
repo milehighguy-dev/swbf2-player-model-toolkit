@@ -24,13 +24,15 @@ def main(argv=None):
  p.add_argument('--model',help='Relative GLM path in a ZIP/PK3/folder containing multiple models')
  p.add_argument('--jka-game',type=Path,help='Optional JKA install/GameData/base folder; detected automatically for archive dependencies')
  p.add_argument('--height',choices=['stock','original'],default='stock',help='Match stock infantry skeleton height (default), or retain source height')
+ p.add_argument('--hands',choices=['ask','source','open','closed'],default='ask',help='GOH alternate hand meshes, when available (default: ask per hand)')
+ p.add_argument('--asset-inventory',type=Path,help='Optional extracted GOH renderer metadata; detected nearby by default')
  p.add_argument('--profile',help='Optional existing skeleton calibration profile')
  p.add_argument('--first-person',default='auto',choices=['auto','none','bone','rodian','gran','weequay','nikto','hondo','quarren','klatooinian'],help='Complete-arm calibration (auto uses shared GOH bone frames; named presets are explicit legacy options)')
  p.add_argument('--prefix',default='port',help=argparse.SUPPRESS)
  build=p.add_mutually_exclusive_group()
  build.add_argument('--compile',action='store_const',const=True,default=None,help='Compile native BF2 resources (default)')
  build.add_argument('--sources-only',action='store_const',dest='compile',const=False,help='Export editable sources without native compilation')
- p.add_argument('--answer',action='append',default=[],metavar='ID=VALUE',help='Answer a guided question (yes/no, or a requested path); repeatable')
+ p.add_argument('--answer',action='append',default=[],metavar='ID=VALUE',help='Answer a guided question (yes/no, an option value, or a requested path); repeatable')
  mode=p.add_mutually_exclusive_group()
  mode.add_argument('--interactive',action='store_true',help='Ask guided questions even when stdin is redirected')
  mode.add_argument('--non-interactive',action='store_true',help='Return a structured needs_input question with exit code 2')
@@ -61,10 +63,10 @@ def main(argv=None):
   from standalone.app import launch
   launch();return 0
  if not args.output:p.error('Choose an output folder: --output PATH, or INPUT OUTPUT.')
- options={'height_mode':args.height,'skin':args.skin,'first_person_profile':args.first_person}
+ options={'height_mode':args.height,'skin':args.skin,'first_person_profile':args.first_person,'hand_pose':args.hands}
  for field in ('model_name','texture_name','skeleton_name'):
   if getattr(args,field):options[field]=getattr(args,field)
- for key,value in [('texture_root',args.textures),('diffuse_override',args.diffuse),('asset_root',args.asset_root),('gla',args.gla),('calibration_profile',args.profile),('archive_model',args.model),('jka_game',args.jka_game)]:
+ for key,value in [('texture_root',args.textures),('diffuse_override',args.diffuse),('asset_root',args.asset_root),('gla',args.gla),('calibration_profile',args.profile),('archive_model',args.model),('jka_game',args.jka_game),('asset_inventory',args.asset_inventory)]:
   if value:options[key]=str(value)
  from standalone.workflow import guided_convert,NeedsInput,Cancelled
  answers={}
@@ -81,6 +83,15 @@ def main(argv=None):
      if not value:return q['default']
      if value in ('y','yes','n','no'):break
      print('Please answer yes or no.')
+   elif q['kind']=='choice':
+    print(q['text'])
+    for i,option in enumerate(q['choices'],1):print(str(i)+'. '+option['label']+' ('+option['value']+')')
+    while True:
+     value=input('Choose an option'+(' ['+str(q['default'])+']' if q.get('default') else '')+': ').strip()
+     if not value and q.get('default'):value=q['default']
+     if value.isdigit() and 1<=int(value)<=len(q['choices']):value=q['choices'][int(value)-1]['value']
+     if any(option['value']==value for option in q['choices']):break
+     print('Choose a listed number or option value.')
    else:value=input(q['text']+' ').strip().strip('"')
   if q['kind']!='yes_no':return value or None
   if value.lower() not in ('yes','y','true','no','n','false'):raise ValueError('Answer '+q['id']+' must be yes or no.')
