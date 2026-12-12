@@ -16,11 +16,11 @@ def read_manifest(root=None):
  root=Path(root) if root else library_root()
  path=root/'manifest.json'
  data=json.loads(path.read_text(encoding='utf-8')) if path.is_file() else dict(families=[],files={})
- from .naming import asset_name
+ from .naming import bank_name
  names=set()
  for entry in data['families']:
   name=entry['name']
-  if name!=asset_name(name,29) or not name.startswith('bf2_') or name in names or entry['descriptor']!=name+'.json':raise ValueError('Invalid skeleton family descriptor or name')
+  if name!=bank_name(name) or not name.startswith('bf2-') or name in names or entry['descriptor']!=name+'.json':raise ValueError('Invalid skeleton family descriptor or name')
   names.add(name)
  return root,data
 

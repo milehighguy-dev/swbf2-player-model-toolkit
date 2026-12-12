@@ -68,18 +68,18 @@ munged/
     longotwoguns.model
     longotwoguns_low1.model
     Hum_Longo_Tie.texture
-    bf2_bh_skeleton.zafbin
-    bf2_bh_skeletonlz.zafbin
+    bf2-bh-skeleton.zafbin
+    bf2-bh-skeletonlz.zafbin
     longotwoguns.lvl
 skeleton_source/
-    bf2_bh_skeleton/basepose.msh
-    bf2_bh_skeletonlz/basepose.msh
+    bf2-bh-skeleton/basepose.msh
+    bf2-bh-skeletonlz/basepose.msh
 conversion.log
 ```
 
 First-person model sources and their munged level are included when first-person export is enabled for that source. `--sources-only` omits `munged/`.
 
-**Naming:** leave the optional **Base name** empty to infer the model name from the input. Compatible skeletons keep a shared generic family name such as `bf2_jka_skeleton`; custom fallback skeletons inherit the model name. Source texture stems and case are retained, changing the extension to `.tga` / `.texture`. Generated emission maps and genuine filename conflicts receive a readable suffix; the log records renames. Compiler `.option` files remain beside the source assets so they can be rebuilt correctly.
+**Naming:** leave the optional **Base name** empty to infer the model name from the input. Compatible skeletons keep a shared generic family name such as `bf2-jka-skeleton`; custom fallback skeletons inherit the model name. Source texture stems and case are retained, changing the extension to `.tga` / `.texture`. Generated emission maps and genuine filename conflicts receive a readable suffix; the log records renames. Compiler `.option` files remain beside the source assets so they can be rebuilt correctly.
 
 Entering a Base name names the model/custom fallback skeleton and prefixes the original texture names. Shared families retain their generic names across characters. Advanced options allow separate **Model name**, **Texture prefix** and **Skeleton name** overrides; a new Skeleton name requests a custom pair, while an existing family name requests that compatible shared rig. The CLI equivalents are `--name`, `--model-name`, `--texture-name` and `--skeleton-name`. See [skeleton families](skeleton-families.md).
 

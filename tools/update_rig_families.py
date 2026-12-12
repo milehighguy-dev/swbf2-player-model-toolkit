@@ -14,12 +14,12 @@ def build(config):
  from standalone.convert import _convert
  from standalone.runtime import resolve
  from standalone.rig_families import library_root,verify
- from standalone.naming import asset_name
+ from standalone.naming import bank_name
  sdk,_=resolve();target=library_root();target.mkdir(parents=True,exist_ok=True)
  items=json.loads(Path(config).read_text(encoding='utf-8'));families=[];files={}
  for item in items:
   name=item['name']
-  if asset_name(name,29)!=name or not name.startswith('bf2_'):raise ValueError('Use a generic bf2_ family name of at most 29 characters')
+  if bank_name(name)!=name or not name.startswith('bf2-'):raise ValueError('Use a generic bf2- family name of at most 29 characters, without underscores')
   options=dict(item.get('options',{}));profile=options.get('calibration_profile','goh_auto' if item['game']=='goh' else item['game']);height=options.get('height_mode','stock')
   with tempfile.TemporaryDirectory(prefix='rig_family_') as temporary:
    stage=Path(temporary)/'output'

@@ -13,15 +13,16 @@ class DeliveryTests(unittest.TestCase):
  def test_common_character_name_does_not_rename_a_shared_family(self):
   with tempfile.TemporaryDirectory() as tmp:
    source=Path(tmp)/'character.glm';out=Path(tmp)/'out'
-   with patch('standalone.convert._convert',return_value={'skeletonBank':'bf2_jka_skeleton'}),patch('standalone.delivery.publish'),patch('standalone.delivery.write_log'):
+   with patch('standalone.convert._convert',return_value={'skeletonBank':'bf2-jka-skeleton'}),patch('standalone.delivery.publish'),patch('standalone.delivery.write_log'):
     report=convert(source,out,key='my_actor',log=lambda _:None)
-   self.assertEqual(report['names']['model'],'my_actor');self.assertEqual(report['names']['skeleton'],'bf2_jka_skeleton')
+   self.assertEqual(report['names']['model'],'my_actor');self.assertEqual(report['names']['skeleton'],'bf2-jka-skeleton')
 
  def test_names_are_inferred_or_optionally_overridden(self):
-  a=output_names(Path('actors/rodian/model.glm'));self.assertEqual(a,dict(model='rodian',skeleton='rodian_skeleton',texturePrefix=''))
-  b=output_names('source.fbx','My Pirate');self.assertEqual(b,dict(model='my_pirate',skeleton='my_pirate_skeleton',texturePrefix='my_pirate'))
+  a=output_names(Path('actors/rodian/model.glm'));self.assertEqual(a,dict(model='rodian',skeleton='rodian-skeleton',texturePrefix=''))
+  b=output_names('source.fbx','My Pirate');self.assertEqual(b,dict(model='my_pirate',skeleton='my-pirate-skeleton',texturePrefix='my_pirate'))
   c=output_names('source.fbx','common','actor','skin','rig');self.assertEqual(c,dict(model='actor',skeleton='rig',texturePrefix='skin'))
   self.assertLessEqual(len(output_names('x'*90+'.fbx')['skeleton']+'lz'),31)
+  self.assertEqual(output_names('actor.fbx',skeleton_name='my_custom_rig')['skeleton'],'my-custom-rig')
 
  def test_source_texture_names_survive_filetype_conversion(self):
   with tempfile.TemporaryDirectory() as tmp:

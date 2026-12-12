@@ -1,5 +1,9 @@
 # Changes
 
+## 2.10.1 - 2026-12-11
+
+- Use hyphenated shared/custom skeleton bank IDs. BF2 reserves the first underscore for weapon-animation modes, so underscores inside a skeleton-family name can break mode inheritance. Preserve descriptive names while keeping melee aliases compatible with the native parser.
+
 ## 2.10.0 - 2026-12-11
 
 - Bundle nine reusable humanoid skeleton families with full/low basepose sources and precompiled native banks. Match anatomy and attachment/motion compatibility, preserving generic names such as `bf2_jka_skeleton` across character exports.

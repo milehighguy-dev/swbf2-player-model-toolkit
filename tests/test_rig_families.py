@@ -13,7 +13,7 @@ class RigFamilyTests(unittest.TestCase):
   cls.rig=Rig(bundled_root());cls.root,cls.manifest=read_manifest()
 
  def fixture(self):
-  entry=next(e for e in self.manifest['families'] if e['name']=='bf2_jka_skeleton')
+  entry=next(e for e in self.manifest['families'] if e['name']=='bf2-jka-skeleton')
   data=json.loads((self.root/entry['descriptor']).read_text());high={n:np.array(m) for n,m in data['high'].items()};low={n:np.array(m) for n,m in data['low'].items()}
   mesh=Mesh('any_character',np.array([[0.,0.,.1],[.03,0,.1],[0,.03,.1]]),np.tile([0.,0.,1.],(3,1)),np.zeros((3,2)),np.array([[0,1,2]]),[{'bone_r_forearm':1.}]*3,'mat')
   return entry,high,low,[mesh],[copy.deepcopy(mesh)]
@@ -21,7 +21,7 @@ class RigFamilyTests(unittest.TestCase):
  def test_bundle_contains_generic_full_low_sources_and_native_banks(self):
   self.assertGreaterEqual(verify()['families'],4)
   for family in self.manifest['families']:
-   self.assertTrue(family['name'].startswith('bf2_'));self.assertLessEqual(len(family['name']+'lz'),31)
+   self.assertTrue(family['name'].startswith('bf2-'));self.assertNotIn('_',family['name']);self.assertLessEqual(len(family['name']+'lz'),31)
    for bank in (family['name'],family['name']+'lz'):
     self.assertTrue((self.root/bank/'basepose.msh').is_file());self.assertTrue((self.root/(bank+'.zafbin')).is_file())
 
@@ -30,7 +30,7 @@ class RigFamilyTests(unittest.TestCase):
   for name in ['rodian','gran','downloaded_mercenary']:
    hm[0].name=name
    result=select(self.rig,'jka','jka','stock',high,low,hm,lm)
-   self.assertEqual(result[4]['name'],'bf2_jka_skeleton');self.assertEqual(result[5]['mode'],'bundled')
+   self.assertEqual(result[4]['name'],'bf2-jka-skeleton');self.assertEqual(result[5]['mode'],'bundled')
    np.testing.assert_allclose(result[2][0].positions,hm[0].positions,atol=1e-10)
 
  def test_small_ground_calibration_preserves_neutral_surface(self):
@@ -51,8 +51,8 @@ class RigFamilyTests(unittest.TestCase):
 
  def test_requested_family_does_not_select_a_different_family(self):
   _,high,low,hm,lm=self.fixture()
-  self.assertEqual(select(self.rig,'jka','jka','stock',high,low,hm,lm,requested='bf2_jka_skeleton')[4]['name'],'bf2_jka_skeleton')
-  self.assertIsNone(select(self.rig,'jka','jka','stock',high,low,hm,lm,requested='bf2_bh_skeleton')[4])
+  self.assertEqual(select(self.rig,'jka','jka','stock',high,low,hm,lm,requested='bf2-jka-skeleton')[4]['name'],'bf2-jka-skeleton')
+  self.assertIsNone(select(self.rig,'jka','jka','stock',high,low,hm,lm,requested='bf2-bh-skeleton')[4])
 
  def test_copy_keeps_shared_names_and_binary_contents(self):
   entry,*_=self.fixture()
@@ -70,7 +70,7 @@ class RigFamilyTests(unittest.TestCase):
 
  def test_manifest_traversal_is_rejected(self):
   with tempfile.TemporaryDirectory() as tmp:
-   p=Path(tmp);(p/'manifest.json').write_text(json.dumps(dict(families=[dict(name='bf2_test',descriptor='bf2_test.json')],files={'../outside':dict(bytes=0,sha256='')})))
+   p=Path(tmp);(p/'manifest.json').write_text(json.dumps(dict(families=[dict(name='bf2-test',descriptor='bf2-test.json')],files={'../outside':dict(bytes=0,sha256='')})))
    with self.assertRaisesRegex(ValueError,'family path'):verify(p)
 
 if __name__=='__main__':unittest.main()

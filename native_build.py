@@ -35,8 +35,8 @@ def _compile_models(settings,stage):
  bankreport=json.loads((out/'animation_report.json').read_text())
  for bank in bankreport['banks']:
   if bank in bankreport.get('precompiledBanks',[]):
-   from standalone.naming import asset_name
-   if bank!=asset_name(bank,31):raise ValueError('Invalid shared skeleton bank name')
+   from standalone.naming import bank_name
+   if bank!=bank_name(bank,31):raise ValueError('Invalid shared skeleton bank name')
    source=out/'precompiled_skeletons'/(bank+'.zafbin')
    if not source.is_file():raise FileNotFoundError('Bundled compiled skeleton is missing: '+bank)
    rows=list(resources(unpack(source.read_bytes())))

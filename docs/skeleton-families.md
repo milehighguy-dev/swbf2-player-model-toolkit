@@ -1,18 +1,20 @@
 # Reusable skeleton families
 
+Native bank IDs use hyphens because BF2 treats the first underscore as the separator between a skeleton family and its weapon-animation mode. Custom bank names follow the same rule. This keeps names such as `bf2-jka-skeleton_sabre` unambiguous and avoids registering the wrong weapon mode.
+
 The app includes full/low baseposes and precompiled native skeleton banks. Compatible characters copy the same files into their output using the same generic resource names:
 
 | Source rig | Shared bank name |
 | --- | --- |
-| Standard Jedi Academy humanoid | `bf2_jka_skeleton` |
-| Bundled KOTOR humanoid family | `bf2_kotor_skeleton` |
-| KOTOR long-neck humanoid family | `bf2_kotor_longneck_skeleton` |
-| Bundled Bounty Hunter humanoid family | `bf2_bh_skeleton` |
-| Bounty Hunter armored humanoid family | `bf2_bh_armored_skeleton` |
-| GOH humanoid families | `bf2_goh_humanoid_skeleton`, `bf2_goh_humanoid2_skeleton`, `bf2_goh_humanoid3_skeleton` |
-| GOH large humanoid family | `bf2_goh_large_skeleton` |
+| Standard Jedi Academy humanoid | `bf2-jka-skeleton` |
+| Bundled KOTOR humanoid family | `bf2-kotor-skeleton` |
+| KOTOR long-neck humanoid family | `bf2-kotor-longneck-skeleton` |
+| Bundled Bounty Hunter humanoid family | `bf2-bh-skeleton` |
+| Bounty Hunter armored humanoid family | `bf2-bh-armored-skeleton` |
+| GOH humanoid families | `bf2-goh-humanoid-skeleton`, `bf2-goh-humanoid2-skeleton`, `bf2-goh-humanoid3-skeleton` |
+| GOH large humanoid family | `bf2-goh-large-skeleton` |
 
-Each low-detail bank adds `lz`. For example, compatible Rodian, Weequay, Gran and downloaded JKA models all reference `bf2_jka_skeleton` and `bf2_jka_skeletonlz`. Their model names remain independent. When combining their exports in a side, keep one copy of each shared bank/basepose.
+Each low-detail bank adds `lz`. For example, compatible Rodian, Weequay, Gran and downloaded JKA models all reference `bf2-jka-skeleton` and `bf2-jka-skeletonlz`. Their model names remain independent. When combining their exports in a side, keep one copy of each shared bank/basepose.
 
 Matching uses the source format/calibration and retargeted anatomical joint positions after the selected skeleton-based height conversion. A common filename, species, game, or bone-name list alone is insufficient. The body-joint tolerance is 0.02 mm. GOH characters with different limb proportions select a different bundled family or use the custom fallback.
 
