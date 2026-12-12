@@ -15,4 +15,5 @@ def run():
   assert len(check.animation)==1
   assert crc('BONE_ROOT')==crc('bone_root')
   from .runtime import verify
-  return dict(passed=True,version=__version__,runtime='standalone',blender=False,plugins=False,externalModToolsRequired=False,bundledReferences=verify())
+  from .rig_families import verify as verify_families
+  return dict(passed=True,version=__version__,runtime='standalone',blender=False,plugins=False,externalModToolsRequired=False,bundledReferences=verify(),bundledSkeletonFamilies=verify_families())

@@ -9,11 +9,15 @@ def audit(paths):
  errors=[]
  manifest=ROOT/'resources/bf2/manifest.json';data=json.loads(manifest.read_text(encoding='utf-8')) if manifest.is_file() else {'files':{}}
  bundled={'resources/bf2/'+name:item for name,item in data['files'].items()}
+ family_manifest=ROOT/'resources/rig_families/manifest.json'
+ if family_manifest.is_file():
+  family_data=json.loads(family_manifest.read_text(encoding='utf-8'))
+  bundled.update({'resources/rig_families/'+name:item for name,item in family_data['files'].items()})
  for rel in paths:
   p=ROOT/rel
   if not p.is_file():errors.append('Missing file: '+rel);continue
   if rel in bundled:
-   if not rel.startswith('resources/bf2/') or '..' in Path(rel).parts or p.suffix.lower() not in {'.msh','.exe'}:errors.append('Invalid bundled binary path: '+rel);continue
+   if not rel.startswith(('resources/bf2/','resources/rig_families/')) or '..' in Path(rel).parts or p.suffix.lower() not in {'.msh','.exe','.zafbin','.json'}:errors.append('Invalid bundled reference path: '+rel);continue
    item=bundled[rel]
    if p.stat().st_size!=item['bytes'] or hashlib.sha256(p.read_bytes()).hexdigest()!=item['sha256']:errors.append('Bundled binary hash mismatch: '+rel)
    continue

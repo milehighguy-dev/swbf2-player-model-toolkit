@@ -1,5 +1,15 @@
 # Changes
 
+## 2.10.0 - 2026-12-11
+
+- Bundle nine reusable humanoid skeleton families with full/low basepose sources and precompiled native banks. Match anatomy and attachment/motion compatibility, preserving generic names such as `bf2_jka_skeleton` across character exports.
+- Copy compatible banks byte-for-byte and skip skeleton compilation. Keep model-named custom skeletons as the fallback for incompatible rigs or explicit skeleton-name overrides.
+- Transport compatible weighted surfaces to the shared bind while retaining source proportions, neutral appearance and native ground contact. Keep family decisions and integration names in the single conversion log.
+
+## 2.9.2 - 2026-12-11
+
+- Fix Windows short/long temporary-path comparisons and runner package imports. Publish verified portable ZIPs and checksums to GitHub Releases for matching version tags.
+
 ## 2.9.0 - 2026-12-11
 
 - Export only model/texture sources and options, `munged/`, `skeleton_source/` and one `conversion.log`. Keep all intermediate reports/builds private and remove them automatically. Put full/low `basepose.msh` files under their named skeleton source folders.

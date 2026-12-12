@@ -10,6 +10,13 @@ from standalone.delivery import publish
 from standalone.convert import convert
 
 class DeliveryTests(unittest.TestCase):
+ def test_common_character_name_does_not_rename_a_shared_family(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   source=Path(tmp)/'character.glm';out=Path(tmp)/'out'
+   with patch('standalone.convert._convert',return_value={'skeletonBank':'bf2_jka_skeleton'}),patch('standalone.delivery.publish'),patch('standalone.delivery.write_log'):
+    report=convert(source,out,key='my_actor',log=lambda _:None)
+   self.assertEqual(report['names']['model'],'my_actor');self.assertEqual(report['names']['skeleton'],'bf2_jka_skeleton')
+
  def test_names_are_inferred_or_optionally_overridden(self):
   a=output_names(Path('actors/rodian/model.glm'));self.assertEqual(a,dict(model='rodian',skeleton='rodian_skeleton',texturePrefix=''))
   b=output_names('source.fbx','My Pirate');self.assertEqual(b,dict(model='my_pirate',skeleton='my_pirate_skeleton',texturePrefix='my_pirate'))

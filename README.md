@@ -14,7 +14,7 @@ Input can be an extracted **FBX, GLM, BIN, or MDL**, a source folder, or a JKA *
 
 ## What it produces
 
-Full and low-detail BF2 models, converted textures/materials, and a custom skeleton using stock animations. Characters default to stock BF2 height; source LODs are used when available. First-person arms are supported for compatible inputs.
+Full and low-detail BF2 models, converted textures/materials, and a compatible skeleton using stock animations. Matching rigs reuse bundled skeleton families under generic names; other rigs get a custom skeleton. Characters default to stock BF2 height; source LODs are used when available. First-person arms are supported for compatible inputs.
 
 Exports contain editable assets, compiled resources in `munged/`, skeleton sources in `skeleton_source/`, and one `conversion.log`. The app does not install into your game.
 

@@ -31,3 +31,4 @@ __pycache__/
 .venv/
 # Deliberately bundled, hash-manifested BF2 conversion references/utilities.
 !resources/bf2/**/*.msh
+!resources/rig_families/**/*.msh

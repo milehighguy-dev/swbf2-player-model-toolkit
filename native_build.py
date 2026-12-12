@@ -34,6 +34,16 @@ def _compile_models(settings,stage):
  run('PC_TextureMunge',['-inputfile','*.tga','-platform','PC','-sourcedir',src,'-outputdir',build],'textures')
  bankreport=json.loads((out/'animation_report.json').read_text())
  for bank in bankreport['banks']:
+  if bank in bankreport.get('precompiledBanks',[]):
+   from standalone.naming import asset_name
+   if bank!=asset_name(bank,31):raise ValueError('Invalid shared skeleton bank name')
+   source=out/'precompiled_skeletons'/(bank+'.zafbin')
+   if not source.is_file():raise FileNotFoundError('Bundled compiled skeleton is missing: '+bank)
+   rows=list(resources(unpack(source.read_bytes())))
+   if len(rows)!=1 or rows[0][0]!=b'zaf_' or dict(fields(rows[0][1]))[b'NAME'].rstrip(b'\0').decode()!=bank:raise ValueError('Bundled skeleton resource identity does not match '+bank)
+   shutil.copy2(source,build/source.name)
+   getattr(settings,'log',print)('Copied bundled skeleton bank: '+bank)
+   continue
   folder=stage/bank;shutil.copytree(out/'skeleton_banks'/bank,folder)
   run('ZenAsset',['/multimsh','/writefiles','/keepframe0','/specialquathack','/dest',bank+'.zaf'],bank+'_skeleton',folder)
   if not (folder/(bank+'.zaf')).is_file():raise RuntimeError('ZenAsset did not write '+bank+'.zaf')
@@ -58,5 +68,5 @@ def _compile_models(settings,stage):
   selected=[build/(name+'.model')]+[build/(Path(t).stem+'.texture') for t in fp['textures']]
   fp_payload=b''.join(chunk(tag,b) for path in selected for tag,b in resources(unpack(path.read_bytes())))
   folder=native/'FPM';folder.mkdir(exist_ok=True);(folder/(name+'.lvl')).write_bytes(chunk(b'ucfb',fp_payload))
- (out/'native_build.json').write_text(json.dumps(dict(validatedBuild=True,stage=str(stage),nativeToolFolder=str(settings.bin),models=len(list(build.glob('*.model'))),textures=len(list(build.glob('*.texture'))),skeletonBanks=bankreport['banks'],customMotionClips=0,bundleSHA256=hashlib.sha256(bundle).hexdigest(),installed=False),indent=2))
+ (out/'native_build.json').write_text(json.dumps(dict(validatedBuild=True,stage=str(stage),nativeToolFolder=str(settings.bin),models=len(list(build.glob('*.model'))),textures=len(list(build.glob('*.texture'))),skeletonBanks=bankreport['banks'],reusedSkeletonBanks=bankreport.get('precompiledBanks',[]),customMotionClips=0,bundleSHA256=hashlib.sha256(bundle).hexdigest(),installed=False),indent=2))
  getattr(settings,'log',print)('Native resources compiled.')

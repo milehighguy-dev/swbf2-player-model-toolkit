@@ -100,7 +100,9 @@ def convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=Fa
  if output is None:raise ValueError('Choose an output folder')
  output=Path(output)
  if output.exists() and (not output.is_dir() or any(output.iterdir())):raise ValueError('Output folder must be new or empty')
- names=output_names(source,key,options.pop('model_name',None),options.pop('texture_name',None),options.pop('skeleton_name',None))
+ explicit_skeleton=options.pop('skeleton_name',None)
+ names=output_names(source,key,options.pop('model_name',None),options.pop('texture_name',None),explicit_skeleton)
+ options['explicit_skeleton_name']=bool(explicit_skeleton)
  options.update(model_name=names['model'],skeleton_name=names['skeleton'],texture_prefix=names['texturePrefix'])
  messages=['Source: '+str(source)]
  def emit(message):
@@ -110,7 +112,7 @@ def convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=Fa
   stage=Path(temporary)/'build'
   try:
    report=_convert(source,sdk,stage,key,prefix,compile_native,emit,**options)
-   report.update(modelName=names['model'],output=str(output),names=names)
+   names['skeleton']=report['skeletonBank'];report.update(modelName=names['model'],output=str(output),names=names)
    publish(stage,output,report)
    messages.append('Conversion completed.' if compile_native else 'Editable source export completed; native compilation was disabled.')
    write_log(output,stage,messages,report)
@@ -182,6 +184,21 @@ def _convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=F
   for note in notes:log('Material note ('+name+'): '+note)
  for rename in material_report['textureRenames']:log('Texture renamed: '+rename['source']+' -> '+rename['exported'])
  log('Baking ground contact into the full and low-detail skeletons…');bind,ground_high=rig.bake_ground(high,bind);low,ground_low=rig.bake_ground(lowmeshes,low,True)
+ from .rig_families import select,copy_family,snapshot,signature,read_manifest
+ family=None
+ report['rigFamilyCandidate']=snapshot(None,bind,low,signature(bind))
+ requested=options.get('skeleton_name') if options.get('explicit_skeleton_name') else None
+ reserved=requested and requested in {f['name'] for f in read_manifest()[1]['families']}
+ if options.get('reuse_rig_families',True) and (not requested or reserved):
+  bind,low,high,lowmeshes,family,family_report=select(rig,src.metadata['game'],options['calibration_profile'],options.get('height_mode','stock'),bind,low,high,lowmeshes,requested=requested)
+  if reserved and not family:raise ValueError('The requested shared skeleton '+requested+' is incompatible with this character. Choose a different custom skeleton name.')
+ else:family_report=dict(mode='custom',reason='Explicit custom skeleton requested')
+ report['skeletonFamily']=family_report
+ if family:
+  log('Reusing bundled skeleton family: '+family['name']+' (full and low).')
+  for rest,parts,detail,lowres in ((bind,high,ground_high,False),(low,lowmeshes,ground_low,True)):
+   detail.update(offsetMeters=rest['hp_ground_offset'][:3,3].tolist(),residualFootHeightMeters=rig.sole_height(parts,rest,lowres),sharedFamilyBind=True,originalBindWorldsPreserved=False,meshVerticesUnchanged=False)
+ else:log('Creating a custom skeleton: '+family_report['reason']+'.')
  highcount=check_meshes(high,bind);lowcount=check_meshes(lowmeshes,low);unit=options.get('model_name') or prefix+'_inf_'+key
  for lowres,rest,parts,name in ((False,bind,high,unit),(True,low,lowmeshes,unit+'_low1')):
   scene=rig.scene(name,rest,parts,mats,lowres);scene.nodes.append(Node('sv_'+name,'DummyRoot',np.eye(4),1,shadow(parts,next(iter(mats))),True));path=folder/(name+'.msh');save(path,scene)
@@ -190,10 +207,13 @@ def _convert(source,sdk=None,output=None,key=None,prefix='port',compile_native=F
    check=read(path);check_meshes([m for n in check.nodes for m in n.meshes],rest)
    for a,b in zip(parts,[m for n in check.nodes if n.name==name for m in n.meshes]):
     if not np.array_equal(a.triangles,b.triangles) or not np.allclose(a.uv,b.uv,atol=1e-6) or not np.allclose(a.positions,b.positions,atol=1e-6):raise ValueError('MSH round-trip geometry mismatch')
- bank=options.get('skeleton_name') or skeleton_bank_name(unit,source.suffix,bind,low)
+ bank=family['name'] if family else options.get('skeleton_name') or skeleton_bank_name(unit,source.suffix,bind,low)
  banks=[]
- for lowres,rest,name in ((False,bind,bank),(True,low,bank+'lz')):
-  save(output/'skeleton_banks'/name/'basepose.msh',rig.scene(name,rest,[],{},lowres,True),animation=True);banks.append(name)
+ if family:
+  copy_family(family,output);banks=[bank,bank+'lz']
+ else:
+  for lowres,rest,name in ((False,bind,bank),(True,low,bank+'lz')):
+   save(output/'skeleton_banks'/name/'basepose.msh',rig.scene(name,rest,[],{},lowres,True),animation=True);banks.append(name)
  properties=f'''// Add these to the existing infantry ODF [Properties] section.
 GeometryName = "{unit}"
 GeometryLowRes = "{unit}_low1"
@@ -215,7 +235,7 @@ SkeletonLowRes = "{bank}lz"
  (output/'req'/(key+'.req')).write_text('ucft\n{\n REQN\n {\n  "model"\n  "'+unit+'"\n  "'+unit+'_low1"\n }\n}\n')
  report.update(materials=material_report,sourceGame=src.metadata['game'],sourceMetadata=src.metadata,source=str(source),referenceRoot=str(sdk),highTriangles=highcount,lowTriangles=lowcount,sourceLODs=levels,lowrezMode='authored source LOD '+str(selected) if selected else 'full-detail geometry retained on low-detail skeleton; source has no authored LOD',groundContact=dict(high=ground_high,low=ground_low),nativeRootScale=1.,skeletonBank=bank,installed=False,blenderRequired=False)
  write_json(output/'conversion_report.json',report);write_json(output/'source_validation.json',dict(validated=True,highTriangles=highcount,lowTriangles=lowcount,maxInfluences=3,proportionsPreserved=report['maximumBoneLengthErrorMeters']<1e-5))
- write_json(output/'animation_report.json',dict(banks=banks,clips=[],customMotionClips=0))
+ write_json(output/'animation_report.json',dict(banks=banks,clips=[],customMotionClips=0,precompiledBanks=banks if family else []))
  write_json(output/'handoff/manifest.json',dict(units=[dict(key=key,models=models)],sourceFiles=sorted(p.name for p in folder.iterdir()),installed=False))
  if compile_native:
   log('Compiling native BF2 model, texture and skeleton resources…')

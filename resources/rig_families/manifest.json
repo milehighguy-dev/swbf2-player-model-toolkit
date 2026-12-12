@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "referenceBundle": "bf2-pc-eb627c5542a41a80",
+  "families": [
+    {
+      "name": "bf2_jka_skeleton",
+      "game": "jka",
+      "profile": "jka",
+      "height": "stock",
+      "descriptor": "bf2_jka_skeleton.json"
+    },
+    {
+      "name": "bf2_kotor_skeleton",
+      "game": "kotor",
+      "profile": "kotor",
+      "height": "stock",
+      "descriptor": "bf2_kotor_skeleton.json"
+    },
+    {
+      "name": "bf2_bh_skeleton",
+      "game": "swbh",
+      "profile": "swbh",
+      "height": "stock",
+      "descriptor": "bf2_bh_skeleton.json"
+    },
+    {
+      "name": "bf2_goh_humanoid_skeleton",
+      "game": "goh",
+      "profile": "goh_auto",
+      "height": "stock",
+      "descriptor": "bf2_goh_humanoid_skeleton.json"
+    },
+    {
+      "name": "bf2_goh_humanoid2_skeleton",
+      "game": "goh",
+      "profile": "goh_auto",
+      "height": "stock",
+      "descriptor": "bf2_goh_humanoid2_skeleton.json"
+    },
+    {
+      "name": "bf2_goh_large_skeleton",
+      "game": "goh",
+      "profile": "goh_auto",
+      "height": "stock",
+      "descriptor": "bf2_goh_large_skeleton.json"
+    },
+    {
+      "name": "bf2_goh_humanoid3_skeleton",
+      "game": "goh",
+      "profile": "goh_auto",
+      "height": "stock",
+      "descriptor": "bf2_goh_humanoid3_skeleton.json"
+    },
+    {
+      "name": "bf2_kotor_longneck_skeleton",
+      "game": "kotor",
+      "profile": "kotor",
+      "height": "stock",
+      "descriptor": "bf2_kotor_longneck_skeleton.json"
+    },
+    {
+      "name": "bf2_bh_armored_skeleton",
+      "game": "swbh",
+      "profile": "swbh",
+      "height": "stock",
+      "descriptor": "bf2_bh_armored_skeleton.json"
+    }
+  ],
+  "files": {
+    "bf2_jka_skeleton.json": {
+      "bytes": 32459,
+      "sha256": "21ac274b1ebd6c2a59806d7ace6ff035daae933e649b9f9cf8a74fb528c01628"
+    },
+    "bf2_jka_skeleton/basepose.msh": {
+      "bytes": 10352,
+      "sha256": "051cb7450b1f4bca7218a687836ebb7361014991f9482f6f19154d34255d4fb1"
+    },
+    "bf2_jka_skeletonlz/basepose.msh": {
+      "bytes": 4516,
+      "sha256": "c2c0745569ffb068a1eaa3502dbc2323e309284ffe6c90fa60411a8e16e97cfa"
+    },
+    "bf2_jka_skeleton.zafbin": {
+      "bytes": 1856,
+      "sha256": "31376bf6a12b1f958ed958b3a0298974ff4b3279cfca631bfd8cebb21a3f8c92"
+    },
+    "bf2_jka_skeletonlz.zafbin": {
+      "bytes": 1232,
+      "sha256": "d7b359c6e817a1c40d3602cc2b7804814b6d751c8e02b2057958194ea1d739a2"
+    },
+    "bf2_kotor_skeleton.json": {
+      "bytes": 32772,
+      "sha256": "4bec88adf8e132e2c7fc1a9a40fddd068656906543ec608331a412ae7c2a7f5d"
+    },
+    "bf2_kotor_skeleton/basepose.msh": {
+      "bytes": 10352,
+      "sha256": "dbeb540726bc2bf2b927a1778893edb23d8250344cef4e306791f0ff92e082ba"
+    },
+    "bf2_kotor_skeletonlz/basepose.msh": {
+      "bytes": 4520,
+      "sha256": "e95b656bfd5d81e137345d19465be7c78fce17a2c6759b5cc31ad72abdabed18"
+    },
+    "bf2_kotor_skeleton.zafbin": {
+      "bytes": 1856,
+      "sha256": "42db1bec61a0795336ce01d02d9a0cc978eea8798a65865eab2a27a771bb30b6"
+    },
+    "bf2_kotor_skeletonlz.zafbin": {
+      "bytes": 1236,
+      "sha256": "65ccf2aaf93b8b5ed85bd3b7d7f6d6991ee6bfbdd5c0993875d33b4a0eae9379"
+    },
+    "bf2_bh_skeleton.json": {
+      "bytes": 32708,
+      "sha256": "7970d4a7e6592c2efc4760056ccf292c32d32ce3fec0410ac89ecd8d122bb154"
+    },
+    "bf2_bh_skeleton/basepose.msh": {
+      "bytes": 10348,
+      "sha256": "16448bad0a33e72f3c002014341e8d57eb7ff2c0587d98597fc69b0941a5e6e8"
+    },
+    "bf2_bh_skeletonlz/basepose.msh": {
+      "bytes": 4516,
+      "sha256": "4024bb94dfa44c6f3e3080654bb9b568cb6c7e48535cdc94a7f66272c94411cd"
+    },
+    "bf2_bh_skeleton.zafbin": {
+      "bytes": 1852,
+      "sha256": "c3af1309b950cc5f45af7f115d9142829361e01b3843080fec13fe7329819897"
+    },
+    "bf2_bh_skeletonlz.zafbin": {
+      "bytes": 1232,
+      "sha256": "58f0c43ded74066e20e7b990979e0d58033ef3bc516a5ce3f99b607eb7390cc2"
+    },
+    "bf2_goh_humanoid_skeleton.json": {
+      "bytes": 32658,
+      "sha256": "8d152ae4b42822fcb602e15134787ff7a55bdae0554b0fd3bba6b7632f5c20ed"
+    },
+    "bf2_goh_humanoid_skeleton/basepose.msh": {
+      "bytes": 10360,
+      "sha256": "40b25f6af4c5ca210f9e94aba412c86ef7114f33180a187f121ffa3d2be42553"
+    },
+    "bf2_goh_humanoid_skeletonlz/basepose.msh": {
+      "bytes": 4524,
+      "sha256": "6eb03a95c5a3f0cdfc4d2d95b2bdd325c8eaf2e212550c0d66becf528aa6a27c"
+    },
+    "bf2_goh_humanoid_skeleton.zafbin": {
+      "bytes": 1864,
+      "sha256": "bb133a32a70ab8d9a4d64b643c893d256a6b6bb653ee3dbeb85d95d01e52f552"
+    },
+    "bf2_goh_humanoid_skeletonlz.zafbin": {
+      "bytes": 1240,
+      "sha256": "1cec0b3fd498624094ecec99e465c2f6a9d42abd565194c30ffabc0428e434be"
+    },
+    "bf2_goh_humanoid2_skeleton.json": {
+      "bytes": 32718,
+      "sha256": "4b71756f6d86e30ed65c89c4b3068e13f9a66a053fc78c6039a7465167a82743"
+    },
+    "bf2_goh_humanoid2_skeleton/basepose.msh": {
+      "bytes": 10360,
+      "sha256": "f326738277bd58f9f8d189f8d3e90069a0f48982acd39b6fe354ddef18bd1c3e"
+    },
+    "bf2_goh_humanoid2_skeletonlz/basepose.msh": {
+      "bytes": 4528,
+      "sha256": "a09d15a949404eb58afc9a36bdbe3632e579ab71e30826789f058fc561746535"
+    },
+    "bf2_goh_humanoid2_skeleton.zafbin": {
+      "bytes": 1864,
+      "sha256": "ec883799086fb34ae242e59ba3b53d395e490715e9d166a132780a0359b2816f"
+    },
+    "bf2_goh_humanoid2_skeletonlz.zafbin": {
+      "bytes": 1244,
+      "sha256": "ffdda94896dd4c2aa22365a91f024feb392816d79ee50234d1e6f25d90090ef5"
+    },
+    "bf2_goh_large_skeleton.json": {
+      "bytes": 32702,
+      "sha256": "112b3a9c81197e2b612913c626a487df65036a81714e7059bebaafaf90f138a4"
+    },
+    "bf2_goh_large_skeleton/basepose.msh": {
+      "bytes": 10356,
+      "sha256": "84483182eb9982f6b8313bc8cfdf626b618c1b45fb4876599ea0dfbf0ee5fa61"
+    },
+    "bf2_goh_large_skeletonlz/basepose.msh": {
+      "bytes": 4524,
+      "sha256": "5e3713ed50e99d7167b1fa1d33ae67b433d1bfb964f42b2c694b8342de8e4d31"
+    },
+    "bf2_goh_large_skeleton.zafbin": {
+      "bytes": 1860,
+      "sha256": "13b42110666b27c0193e6a310426e65627721221daa302ee942247eaf60c43cb"
+    },
+    "bf2_goh_large_skeletonlz.zafbin": {
+      "bytes": 1240,
+      "sha256": "ae23c4af450bed1c328756915716bf008d7f1531229cac167b3046a907739bc9"
+    },
+    "bf2_goh_humanoid3_skeleton.json": {
+      "bytes": 32677,
+      "sha256": "61718eb58f2a89fb64e5c409588735eab46dec27ad398cbc65254ad52a0a8375"
+    },
+    "bf2_goh_humanoid3_skeleton/basepose.msh": {
+      "bytes": 10360,
+      "sha256": "4bc030326e2d2765afdd4f392d15bc0f7755c35edd5a52e3a25919af67747387"
+    },
+    "bf2_goh_humanoid3_skeletonlz/basepose.msh": {
+      "bytes": 4528,
+      "sha256": "e49069e9eae90f6421a5af51607af2b397043649a6e6a2eced30bad8ab51eff3"
+    },
+    "bf2_goh_humanoid3_skeleton.zafbin": {
+      "bytes": 1864,
+      "sha256": "2ef9aefc1caf757b278c1db8158b90b6fb1f16ba9788df5ea87a7204ef119dbd"
+    },
+    "bf2_goh_humanoid3_skeletonlz.zafbin": {
+      "bytes": 1244,
+      "sha256": "9980bfea911b34b9f7bde8c4aef7e5b69fd3a313e90ff8afa491e57ae2eef064"
+    },
+    "bf2_kotor_longneck_skeleton.json": {
+      "bytes": 32754,
+      "sha256": "854ca84c1570c153fc37482944d482ec658a4ef6ed1099fdd72a3d59508065d2"
+    },
+    "bf2_kotor_longneck_skeleton/basepose.msh": {
+      "bytes": 10360,
+      "sha256": "c6a9b46f12a667c9ca27e36120b6ccc1affd6fdb02d7390ba7b94cae46defc64"
+    },
+    "bf2_kotor_longneck_skeletonlz/basepose.msh": {
+      "bytes": 4528,
+      "sha256": "0c63fcf1ee26e27786ba0aef365b706fff5850a64faeee7cc917abc242537010"
+    },
+    "bf2_kotor_longneck_skeleton.zafbin": {
+      "bytes": 1864,
+      "sha256": "211c9ae60256684e46c39f37568e4d902018968145bfa4974c539ba3ee343904"
+    },
+    "bf2_kotor_longneck_skeletonlz.zafbin": {
+      "bytes": 1244,
+      "sha256": "71c40104895c973a3d1fdcb80d632e59a9c370defe69a2330de5eba85bd7f116"
+    },
+    "bf2_bh_armored_skeleton.json": {
+      "bytes": 32743,
+      "sha256": "f377d5c6d0ce23fbd95b5b27d8d2761329af3ce38692a3a927c75288bda3e971"
+    },
+    "bf2_bh_armored_skeleton/basepose.msh": {
+      "bytes": 10356,
+      "sha256": "e24388e1d417516f3b56facae6ef457e76ee61e6331646a7a84aea513f95bdfc"
+    },
+    "bf2_bh_armored_skeletonlz/basepose.msh": {
+      "bytes": 4524,
+      "sha256": "efec74fb8c834922b20b194ca3d258796922cf5f76b441b08a0dc4af1df47a7c"
+    },
+    "bf2_bh_armored_skeleton.zafbin": {
+      "bytes": 1860,
+      "sha256": "7d25976e72f3e1b47d53260572a98993583f819f99db58a00345e725f5c800c8"
+    },
+    "bf2_bh_armored_skeletonlz.zafbin": {
+      "bytes": 1240,
+      "sha256": "1c9f74aea355d5269b4873d679ce409167a834493ce63207b711ebe0a45116b1"
+    }
+  }
+}

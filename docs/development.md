@@ -49,3 +49,9 @@ For detailed checks, see [validation](validation.md). For archived Blender autho
 Set `standalone.__version__` to the release version, commit the changes, then push a matching `vMAJOR.MINOR.PATCH` tag. The Windows workflow checks that the tag matches the app version, runs the tests, audits the source, builds and checks the executable, and packages the ZIP. After those steps succeed, a separate job verifies the ZIP/checksum and attaches both files to a GitHub Release. Public release downloads do not require a GitHub sign-in.
 
 Pushes to `main` and manual workflow runs still produce Actions artifacts without publishing a release. Re-running a successful tag build refreshes that release's ZIP and checksum.
+
+## Maintaining the skeleton library
+
+`resources/rig_families/` holds skeleton-only family descriptors, full/low `basepose.msh` sources, precompiled ZAF banks, notices and a hash manifest. The Windows executable embeds the same files. End users need no source game or Mod Tools installation to reuse them once their character input has been extracted.
+
+To refresh/add families, run `python tools/update_rig_families.py YOUR_LOCAL_CONFIG.json` on Windows. The local JSON list supplies a generic `name`, source `game`, `source` model path and optional conversion `options`. Use the same calibration/height settings as normal conversion. The maintainer tool converts privately with family reuse disabled, copies only skeleton data and banks into the library, and writes the manifest. Do not commit the local config, source models, textures, or temporary converted characters. Review matching and fallback behavior on different characters, native movement and attachment checks, and MSH3JS previews before publishing.
